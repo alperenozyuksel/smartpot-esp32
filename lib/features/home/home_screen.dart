@@ -1,0 +1,236 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/formatters.dart';
+import '../../core/plant_profile.dart';
+import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/plant.dart';
+import '../../models/sensor_reading.dart';
+import '../../providers/providers.dart';
+import '../notifications/notifications_screen.dart';
+import 'widgets/health_chip.dart';
+import 'widgets/plant_illustration.dart';
+import 'widgets/sensor_card.dart';
+import 'widgets/watering_card.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final readingAsync = ref.watch(readingProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.homeTitle),
+        actions: const [_NotificationBell(), SizedBox(width: 8)],
+      ),
+      body: readingAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('$e')),
+        data: (reading) => RefreshIndicator(
+          onRefresh: () => ref.read(repositoryProvider).refresh(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              _PlantCard(reading: reading),
+              const SizedBox(height: 22),
+              Text(
+                l10n.sensorsTitle,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              _SensorGrid(reading: reading),
+              const SizedBox(height: 22),
+              WateringCard(reading: reading),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlantCard extends ConsumerWidget {
+  const _PlantCard({required this.reading});
+
+  final SensorReading reading;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final health = PlantProfile.evaluate(reading);
+    final isWatering = ref.watch(wateringControllerProvider);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.primaryContainer.withValues(alpha: 0.55),
+              theme.cardTheme.color ?? theme.colorScheme.surface,
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const _PulseDot(color: Color(0xFF3E9B57)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.connectedDemo,
+                      style: theme.textTheme.labelMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    l10n.lastUpdated(Fmt.of(context).timeWithSeconds(reading.time)),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: 240,
+                child: PlantIllustration(
+                  vitality: PlantProfile.vitality(reading.soilMoisture),
+                  watering: isWatering,
+                  ledColor: StatusColors.forHealth(health),
+                ),
+              ),
+              Text(
+                myPlant.name,
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                myPlant.species,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              HealthChip(health: health),
+              const SizedBox(height: 8),
+              Text(
+                HealthChip.message(l10n, health),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SensorGrid extends ConsumerWidget {
+  const _SensorGrid({required this.reading});
+
+  final SensorReading reading;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void openHistory(Metric metric) {
+      ref.read(historySelectionProvider.notifier).setMetric(metric);
+      ref.read(shellTabProvider.notifier).select(ShellTabNotifier.history);
+    }
+
+    Widget card(Metric m) => Expanded(
+          child: SensorCard(
+            metric: m,
+            reading: reading,
+            onTap: () => openHistory(m),
+          ),
+        );
+
+    Widget row(Metric a, Metric b) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [card(a), const SizedBox(width: 12), card(b)],
+          ),
+        );
+
+    return Column(
+      children: [
+        row(Metric.soilMoisture, Metric.temperature),
+        const SizedBox(height: 12),
+        row(Metric.light, Metric.humidity),
+      ],
+    );
+  }
+}
+
+class _NotificationBell extends ConsumerWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadAlertCountProvider);
+    return IconButton(
+      key: const Key('notificationBell'),
+      tooltip: AppLocalizations.of(context).notificationsTitle,
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+      ),
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text('$unread'),
+        child: const Icon(Icons.notifications_outlined),
+      ),
+    );
+  }
+}
+
+/// Softly pulsing "connected" dot.
+class _PulseDot extends StatefulWidget {
+  const _PulseDot({required this.color});
+
+  final Color color;
+
+  @override
+  State<_PulseDot> createState() => _PulseDotState();
+}
+
+class _PulseDotState extends State<_PulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
+      child: Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+      ),
+    );
+  }
+}
