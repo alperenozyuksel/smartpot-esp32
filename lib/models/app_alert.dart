@@ -38,10 +38,10 @@ class AppAlert {
   final bool read;
 
   AppAlert copyWith({bool? read}) => AppAlert(
-        id: id,
-        type: type,
-        time: time,
-        value: value,
-        read: read ?? this.read,
-      );
+    id: id,
+    type: type,
+    time: time,
+    value: value,
+    read: read ?? this.read,
+  );
 }

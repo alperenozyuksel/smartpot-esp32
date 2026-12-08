@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smartpot_app/data/mock_smart_pot_repository.dart';
+
+import 'support/mock_smart_pot_repository.dart';
+
 import 'package:smartpot_app/models/watering_event.dart';
 
 void main() {

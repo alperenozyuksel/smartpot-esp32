@@ -26,11 +26,14 @@ class SensorCard extends StatelessWidget {
     final value = reading.valueOf(metric);
     final status = PlantProfile.statusOf(metric, value, at: reading.time);
     final color = StatusColors.forMetric(status);
-    final isNight = metric == Metric.light &&
+    final isNight =
+        metric == Metric.light &&
         status == MetricStatus.slightlyLow &&
         !PlantProfile.isDaylight(reading.time);
 
-    final statusLabel = isNight
+    final statusLabel = !value.isFinite
+        ? l10n.sensorUnavailable
+        : isNight
         ? l10n.statusDark
         : switch (status) {
             MetricStatus.ideal => l10n.statusIdeal,
@@ -39,8 +42,9 @@ class SensorCard extends StatelessWidget {
             MetricStatus.low => l10n.statusLow,
             MetricStatus.high => l10n.statusHigh,
           };
-    final statusColor =
-        isNight ? theme.colorScheme.onSurfaceVariant : color;
+    final statusColor = !value.isFinite || isNight
+        ? theme.colorScheme.onSurfaceVariant
+        : color;
 
     return Card(
       clipBehavior: Clip.antiAlias,

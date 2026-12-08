@@ -1,0 +1,32 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smartpot_app/app.dart';
+import 'package:smartpot_app/providers/providers.dart';
+
+void main() {
+  for (final language in ['tr', 'en']) {
+    testWidgets('production home waits for hardware in $language', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({'settings.language': language});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const SmartPotApp(),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(language == 'tr' ? 'ESP32’ye bağlan' : 'Connect to ESP32'), findsOneWidget);
+      expect(find.textContaining(language == 'tr' ? 'Sensör verisi bekleniyor' : 'Waiting for sensor data'), findsOneWidget);
+      expect(find.text('Simülasyon'), findsNothing);
+      expect(find.text('Simulation'), findsNothing);
+      expect(find.text('Şimdi Sula'), findsNothing);
+      expect(find.text('Water now'), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.textContaining(language == 'tr' ? 'Sensör verisi bekleniyor' : 'Waiting for sensor data'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

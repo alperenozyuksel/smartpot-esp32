@@ -16,11 +16,21 @@ class WateringCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(supportsWateringProvider)) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(AppLocalizations.of(context).monitoringOnly),
+        ),
+      );
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider);
     final isWatering = ref.watch(wateringControllerProvider);
-    final log = ref.watch(wateringLogProvider).when(
+    final log = ref
+        .watch(wateringLogProvider)
+        .when(
           data: (log) => log,
           loading: () => const <WateringEvent>[],
           error: (_, _) => const <WateringEvent>[],
@@ -42,7 +52,10 @@ class WateringCard extends ConsumerWidget {
                     color: AppTheme.waterBlue.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.water_drop, color: AppTheme.waterBlue),
+                  child: const Icon(
+                    Icons.water_drop,
+                    color: AppTheme.waterBlue,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -51,8 +64,9 @@ class WateringCard extends ConsumerWidget {
                     children: [
                       Text(
                         l10n.wateringTitle,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         last == null
@@ -75,8 +89,9 @@ class WateringCard extends ConsumerWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.waterBlue,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor:
-                    AppTheme.waterBlue.withValues(alpha: 0.55),
+                disabledBackgroundColor: AppTheme.waterBlue.withValues(
+                  alpha: 0.55,
+                ),
                 disabledForegroundColor: Colors.white,
               ),
               onPressed: isWatering ? null : () => _water(context, ref),
@@ -109,6 +124,9 @@ class WateringCard extends ConsumerWidget {
   }
 
   Future<void> _water(BuildContext context, WidgetRef ref) async {
+    if (!ref.watch(supportsWateringProvider)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     if (reading.soilMoisture > PlantProfile.soilMoisture.idealMax) {
@@ -119,7 +137,8 @@ class WateringCard extends ConsumerWidget {
           title: Text(l10n.overwaterTitle),
           content: Text(
             l10n.overwaterBody(
-              Fmt.of(context).valueOnly(Metric.soilMoisture, reading.soilMoisture),
+              Fmt.of(context)
+                  .valueOnly(Metric.soilMoisture, reading.soilMoisture),
             ),
           ),
           actions: [

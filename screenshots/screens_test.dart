@@ -18,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartpot_app/app.dart';
-import 'package:smartpot_app/data/mock_smart_pot_repository.dart';
+import '../test/support/mock_smart_pot_repository.dart';
 import 'package:smartpot_app/features/care/care_screen.dart';
 import 'package:smartpot_app/providers/providers.dart';
 import 'package:smartpot_app/services/notification_service.dart';

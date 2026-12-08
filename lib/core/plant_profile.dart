@@ -64,11 +64,11 @@ class PlantProfile {
   static const daylightEndHour = 17;
 
   static MetricRange rangeOf(Metric metric) => switch (metric) {
-        Metric.soilMoisture => soilMoisture,
-        Metric.temperature => temperature,
-        Metric.light => light,
-        Metric.humidity => humidity,
-      };
+    Metric.soilMoisture => soilMoisture,
+    Metric.temperature => temperature,
+    Metric.light => light,
+    Metric.humidity => humidity,
+  };
 
   static bool isDaylight(DateTime time) =>
       time.hour >= daylightStartHour && time.hour < daylightEndHour;
@@ -92,8 +92,12 @@ class PlantProfile {
   static Set<AlertType> alertsFor(SensorReading reading) {
     final alerts = <AlertType>{};
     for (final metric in Metric.values) {
-      final status =
-          statusOf(metric, reading.valueOf(metric), at: reading.time);
+      if (!reading.valueOf(metric).isFinite) continue;
+      final status = statusOf(
+        metric,
+        reading.valueOf(metric),
+        at: reading.time,
+      );
       final type = switch ((metric, status)) {
         (Metric.soilMoisture, MetricStatus.low) => AlertType.lowMoisture,
         (Metric.soilMoisture, MetricStatus.high) => AlertType.highMoisture,
@@ -110,6 +114,9 @@ class PlantProfile {
   }
 
   static PlantHealth evaluate(SensorReading reading) {
+    if (Metric.values.any((m) => !reading.valueOf(m).isFinite)) {
+      return PlantHealth.attention;
+    }
     final alerts = alertsFor(reading);
     if (alerts.contains(AlertType.lowMoisture)) return PlantHealth.needsWater;
     if (alerts.isNotEmpty) return PlantHealth.attention;
@@ -119,6 +126,7 @@ class PlantProfile {
   /// 0..1, how lively the plant looks in the illustration. Drops as the soil
   /// dries out below the ideal range.
   static double vitality(double moisture) {
+    if (!moisture.isFinite) return 0.6;
     const floor = 3.0;
     final v = (moisture - floor) / (soilMoisture.idealMin - floor);
     return v.clamp(0.35, 1.0).toDouble();

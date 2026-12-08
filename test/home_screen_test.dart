@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartpot_app/app.dart';
-import 'package:smartpot_app/data/mock_smart_pot_repository.dart';
+
+import 'support/mock_smart_pot_repository.dart';
+
 import 'package:smartpot_app/providers/providers.dart';
 import 'package:smartpot_app/services/notification_service.dart';
 
@@ -61,7 +63,7 @@ void main() {
     await _pumpApp(tester);
 
     expect(find.text('Akıllı Saksım'), findsOneWidget);
-    expect(find.text('Succulent plant'), findsOneWidget);
+    expect(find.text('Sukulent'), findsOneWidget);
     expect(find.text('Haworthiopsis limifolia'), findsOneWidget);
     expect(find.text('Toprak nemi'), findsOneWidget);
     expect(find.text('Sıcaklık'), findsOneWidget);

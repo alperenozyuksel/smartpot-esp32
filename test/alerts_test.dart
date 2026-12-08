@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:smartpot_app/data/mock_smart_pot_repository.dart';
+
+import 'support/mock_smart_pot_repository.dart';
+
 import 'package:smartpot_app/models/app_alert.dart';
 import 'package:smartpot_app/providers/providers.dart';
 import 'package:smartpot_app/services/notification_service.dart';
@@ -18,8 +20,7 @@ class _SilentNotifications implements NotificationService {
     required int id,
     required String title,
     required String body,
-  }) async =>
-      shown++;
+  }) async => shown++;
 }
 
 Future<ProviderContainer> _container(
@@ -49,30 +50,33 @@ Future<void> _settle() async {
 }
 
 MockSmartPotRepository _repo({double? moisture}) => MockSmartPotRepository(
-      clock: () => DateTime(2026, 12, 3, 14, 30),
-      tickInterval: null,
-      pumpDuration: Duration.zero,
-      latency: Duration.zero,
-      initialSoilMoisture: moisture,
-    );
+  clock: () => DateTime(2026, 12, 3, 14, 30),
+  tickInterval: null,
+  pumpDuration: Duration.zero,
+  latency: Duration.zero,
+  initialSoilMoisture: moisture,
+);
 
 void main() {
-  test('dry soil at launch is reported once, as unread, and notified', () async {
-    final notifications = _SilentNotifications();
-    final container = await _container(_repo(moisture: 6), notifications);
-    final sub = container.listen(alertsProvider, (_, _) {});
-    addTearDown(sub.close);
-    await _settle();
+  test(
+    'dry soil at launch is reported once, as unread, and notified',
+    () async {
+      final notifications = _SilentNotifications();
+      final container = await _container(_repo(moisture: 6), notifications);
+      final sub = container.listen(alertsProvider, (_, _) {});
+      addTearDown(sub.close);
+      await _settle();
 
-    final dry = container
-        .read(alertsProvider)
-        .where((a) => a.type == AlertType.lowMoisture)
-        .toList();
-    expect(dry, hasLength(1));
-    expect(dry.single.read, isFalse);
-    expect(notifications.shown, 1);
-    expect(container.read(unreadAlertCountProvider), 1);
-  });
+      final dry = container
+          .read(alertsProvider)
+          .where((a) => a.type == AlertType.lowMoisture)
+          .toList();
+      expect(dry, hasLength(1));
+      expect(dry.single.read, isFalse);
+      expect(notifications.shown, 1);
+      expect(container.read(unreadAlertCountProvider), 1);
+    },
+  );
 
   test('past waterings are listed as read, manual watering adds one', () async {
     final repo = _repo();
@@ -81,8 +85,9 @@ void main() {
     addTearDown(sub.close);
     await _settle();
 
-    final pastWaterings =
-        container.read(alertsProvider).where((a) => a.type.isWatering);
+    final pastWaterings = container
+        .read(alertsProvider)
+        .where((a) => a.type.isWatering);
     expect(pastWaterings, isNotEmpty);
     expect(pastWaterings.every((a) => a.read), isTrue);
     expect(container.read(unreadAlertCountProvider), 0);

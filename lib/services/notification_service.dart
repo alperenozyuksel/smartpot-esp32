@@ -13,6 +13,7 @@ class NotificationService {
   static const _channelName = 'Plant alerts';
 
   Future<void> init() async {
+    if (kIsWeb) return;
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(
@@ -37,14 +38,16 @@ class NotificationService {
       if (Platform.isIOS) {
         return await _plugin
                 .resolvePlatformSpecificImplementation<
-                    IOSFlutterLocalNotificationsPlugin>()
+                  IOSFlutterLocalNotificationsPlugin
+                >()
                 ?.requestPermissions(alert: true, badge: true, sound: true) ??
             false;
       }
       if (Platform.isAndroid) {
         return await _plugin
                 .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
+                  AndroidFlutterLocalNotificationsPlugin
+                >()
                 ?.requestNotificationsPermission() ??
             false;
       }

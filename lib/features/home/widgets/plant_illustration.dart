@@ -181,7 +181,13 @@ class _PlantPainter extends CustomPainter {
     );
   }
 
-  void _paintPot(Canvas canvas, double cx, double top, double bottom, double s) {
+  void _paintPot(
+    Canvas canvas,
+    double cx,
+    double top,
+    double bottom,
+    double s,
+  ) {
     final rimH = s * 0.075;
     final topW = s * 0.44;
     final botW = s * 0.32;
@@ -194,10 +200,20 @@ class _PlantPainter extends CustomPainter {
       ..lineTo(cx + botW / 2 + r * 0.2, bottom - r)
       ..quadraticBezierTo(cx + botW / 2, bottom, cx + botW / 2 - r, bottom)
       ..lineTo(cx - botW / 2 + r, bottom)
-      ..quadraticBezierTo(cx - botW / 2, bottom, cx - botW / 2 - r * 0.2, bottom - r)
+      ..quadraticBezierTo(
+        cx - botW / 2,
+        bottom,
+        cx - botW / 2 - r * 0.2,
+        bottom - r,
+      )
       ..close();
 
-    final bodyRect = Rect.fromLTRB(cx - topW / 2, bodyTop, cx + topW / 2, bottom);
+    final bodyRect = Rect.fromLTRB(
+      cx - topW / 2,
+      bodyTop,
+      cx + topW / 2,
+      bottom,
+    );
     canvas.drawPath(
       body,
       Paint()
@@ -274,11 +290,20 @@ class _PlantPainter extends CustomPainter {
   }
 
   void _paintSoil(Canvas canvas, Offset soil, double s) {
-    final rect = Rect.fromCenter(center: soil, width: s * 0.43, height: s * 0.06);
+    final rect = Rect.fromCenter(
+      center: soil,
+      width: s * 0.43,
+      height: s * 0.06,
+    );
     canvas.drawOval(rect, Paint()..color = const Color(0xFF4A2F22));
     // A few pebbles of top dressing.
     final pebble = Paint()..color = const Color(0xFFB9A58E);
-    const spots = [(-0.17, 0.004), (-0.11, -0.012), (0.13, -0.008), (0.17, 0.006)];
+    const spots = [
+      (-0.17, 0.004),
+      (-0.11, -0.012),
+      (0.13, -0.008),
+      (0.17, 0.006),
+    ];
     for (final (dx, dy) in spots) {
       canvas.drawOval(
         Rect.fromCenter(
@@ -398,11 +423,20 @@ class _PlantPainter extends CustomPainter {
     );
   }
 
-  void _paintDrops(Canvas canvas, double cx, double top, double soilY, double s) {
+  void _paintDrops(
+    Canvas canvas,
+    double cx,
+    double top,
+    double soilY,
+    double s,
+  ) {
     const xs = [-0.13, -0.05, 0.03, 0.1, 0.16];
     for (var i = 0; i < xs.length; i++) {
       final p = (dropsT + i * 0.21) % 1.0;
-      final y = top + s * 0.02 + (soilY - s * 0.06 - top) * Curves.easeIn.transform(p);
+      final y =
+          top +
+          s * 0.02 +
+          (soilY - s * 0.06 - top) * Curves.easeIn.transform(p);
       final alpha = p < 0.8 ? 0.9 : 0.9 * (1 - p) / 0.2;
       final c = Offset(cx + xs[i] * s, y);
       final r = s * 0.016;
@@ -410,7 +444,12 @@ class _PlantPainter extends CustomPainter {
         ..moveTo(c.dx, c.dy - r * 2.4)
         ..quadraticBezierTo(c.dx + r * 1.1, c.dy - r * 0.6, c.dx + r, c.dy)
         ..arcToPoint(Offset(c.dx - r, c.dy), radius: Radius.circular(r))
-        ..quadraticBezierTo(c.dx - r * 1.1, c.dy - r * 0.6, c.dx, c.dy - r * 2.4)
+        ..quadraticBezierTo(
+          c.dx - r * 1.1,
+          c.dy - r * 0.6,
+          c.dx,
+          c.dy - r * 2.4,
+        )
         ..close();
       canvas.drawPath(
         drop,

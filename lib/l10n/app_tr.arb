@@ -1,23 +1,18 @@
 {
   "@@locale": "tr",
-
   "appTitle": "Akıllı Saksı",
   "homeTitle": "Akıllı Saksım",
   "navHome": "Anasayfa",
   "navHistory": "Geçmiş",
   "navCare": "Bakım",
   "navSettings": "Ayarlar",
-
-  "connectedDemo": "Bağlı · demo verisi",
   "lastUpdated": "Güncellendi {time}",
-
   "healthHealthy": "Sağlıklı",
   "healthNeedsWater": "Su gerekiyor",
   "healthAttention": "Dikkat",
   "healthHealthyMsg": "Bitkin mutlu. Tüm değerler yolunda.",
   "healthNeedsWaterMsg": "Toprak kurudu. Sulama zamanı.",
   "healthAttentionMsg": "Bazı değerler ideal aralığın dışında.",
-
   "sensorsTitle": "Sensörler",
   "metricSoilMoisture": "Toprak nemi",
   "metricTemperature": "Sıcaklık",
@@ -30,7 +25,6 @@
   "statusLow": "Düşük",
   "statusHigh": "Yüksek",
   "statusDark": "Gece",
-
   "wateringTitle": "Sulama",
   "lastWatered": "Son sulama: {when}",
   "neverWatered": "Henüz sulanmadı",
@@ -43,12 +37,10 @@
   "overwaterBody": "Sukulentler fazla sudan zarar görür. Toprak nemi %{value}. Yine de sulansın mı?",
   "cancel": "Vazgeç",
   "waterAnyway": "Yine de sula",
-
   "justNow": "az önce",
   "minutesAgo": "{count, plural, other{{count} dakika önce}}",
   "hoursAgo": "{count, plural, other{{count} saat önce}}",
   "daysAgo": "{count, plural, other{{count} gün önce}}",
-
   "historyTitle": "Geçmiş",
   "range24h": "24 saat",
   "range7d": "7 gün",
@@ -61,7 +53,6 @@
   "wateringManual": "Manuel",
   "wateringAuto": "Otomatik",
   "noWateringYet": "Henüz sulama kaydı yok.",
-
   "careTitle": "Bakım rehberi",
   "careIntro": "Güney Afrika kökenli, küçük ve yavaş büyüyen bir sukulent. Geniş, üçgen yapraklarındaki kabarık, açık renkli enine çizgiler eski bir çamaşır tahtasını andırır.",
   "careFamily": "Familya",
@@ -86,7 +77,6 @@
   "carePetsBody": "Haworthia türü sukulentler genellikle kedi ve köpekler için toksik kabul edilmez.",
   "careProblemsTitle": "Sık görülen sorunlar",
   "careProblemsBody": "Yumuşak, şeffaflaşan yapraklar: fazla su/kök çürümesi. Buruşuk yapraklar: susuzluk. Kızıl-kahve yapraklar: fazla güneş. Uzayan, solgun büyüme: yetersiz ışık.",
-
   "notificationsTitle": "Bildirimler",
   "markAllRead": "Tümünü okundu say",
   "clearAll": "Tümünü temizle",
@@ -108,7 +98,6 @@
   "alertWateredTitle": "Bitki sulandı",
   "alertWateredManualBody": "Elle sulandı. Toprak nemi şimdi %{value}.",
   "alertWateredAutoBody": "Otomatik sulama çalıştı. Toprak nemi şimdi %{value}.",
-
   "settingsTitle": "Ayarlar",
   "appearanceSection": "Görünüm",
   "language": "Dil",
@@ -127,5 +116,32 @@
   "connection": "Bağlantı",
   "connectionDemo": "Demo verisi (cihaz yok)",
   "aboutSection": "Hakkında",
-  "version": "Sürüm"
+  "version": "Sürüm",
+  "bleDisconnected": "ESP32 bağlı değil",
+  "bleConnected": "SmartPot-ESP32 • BLE bağlı",
+  "bleStale": "Veri akışı durdu • son ölçümler eski",
+  "bleInvalidPacket": "Geçersiz SmartPot BLE paketi",
+  "bleInvalidValues": "Sensör paketi aralık dışında",
+  "bleScanning": "SmartPot aranıyor…",
+  "bleConnecting": "ESP32 bağlantısı kuruluyor…",
+  "bleConnectionLost": "Bağlantı koptu • yeniden bağlanın",
+  "bleDataError": "Bluetooth verisi alınamadı. Yeniden bağlanın.",
+  "bleConnectionFailed": "Bağlanılamadı. Bluetooth, cihaz gücü ve izinleri kontrol edip tekrar deneyin.",
+  "bleWaiting": "ESP32 bağlı değil • ölçüm bekleniyor",
+  "bleConnectFirst": "Önce ESP32’ye bağlanın",
+  "bleNoReading": "Geçerli ölçüm alınamadı",
+  "bleNoPump": "Bu donanımda pompa tanımlı değil",
+  "sensorReadFailed": "Ölçüm alınamadı. Bağlantıyı kontrol edip tekrar deneyin.",
+  "blePacketInfo": "2 saniyede bir ölçüm • Paket #{sequence} • ADC {adc}",
+  "bleSensors": "DHT22 · BH1750 · Kapasitif toprak nemi",
+  "connectEsp32": "ESP32’ye bağlan",
+  "stop": "Durdur",
+  "waitingSensorData": "Sensör verisi bekleniyor. ESP32’ye bağlanın.",
+  "missingSensorData": "Sensör verisi eksik • bağlantıları ve kalibrasyonu kontrol edin.",
+  "sensorUnavailable": "Sensör verisi yok",
+  "monitoringOnly": "Yalnızca sensör izleme • Bu donanımda pompa/röle tanımlı değil. Sulama kontrolü kapalı.",
+  "sessionHistory": "{connection} • Bu oturumun kayıtları",
+  "historyWaiting": "Grafik için en az iki geçerli ölçüm bekleniyor.",
+  "plantDisplayName": "Sukulent",
+  "plantCommonName": "Çamaşır tahtası sukulenti"
 }

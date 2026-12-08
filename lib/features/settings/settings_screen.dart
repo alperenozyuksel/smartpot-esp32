@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/formatters.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/providers.dart';
+import '../../core/pot_text.dart';
+import '../home/widgets/connection_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -22,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          const ConnectionCard(),
           _Section(
             title: l10n.appearanceSection,
             children: [
@@ -30,13 +33,17 @@ class SettingsScreen extends ConsumerWidget {
                 child: SegmentedButton<String>(
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(value: 'system', label: Text(l10n.languageSystem)),
+                    ButtonSegment(
+                      value: 'system',
+                      label: Text(l10n.languageSystem),
+                    ),
                     const ButtonSegment(value: 'tr', label: Text('Türkçe')),
                     const ButtonSegment(value: 'en', label: Text('English')),
                   ],
                   selected: {settings.languageCode ?? 'system'},
-                  onSelectionChanged: (s) =>
-                      notifier.setLanguage(s.first == 'system' ? null : s.first),
+                  onSelectionChanged: (s) => notifier.setLanguage(
+                    s.first == 'system' ? null : s.first,
+                  ),
                 ),
               ),
               _Labeled(
@@ -72,10 +79,16 @@ class SettingsScreen extends ConsumerWidget {
               SwitchListTile.adaptive(
                 title: Text(l10n.autoWatering),
                 subtitle: Text(
-                  l10n.autoWateringSubtitle(settings.autoWaterThreshold.round()),
+                  l10n.autoWateringSubtitle(
+                    settings.autoWaterThreshold.round(),
+                  ),
                 ),
-                value: settings.autoWatering,
-                onChanged: notifier.setAutoWatering,
+                value:
+                    ref.watch(supportsWateringProvider) &&
+                    settings.autoWatering,
+                onChanged: ref.watch(supportsWateringProvider)
+                    ? notifier.setAutoWatering
+                    : null,
               ),
               ListTile(
                 enabled: settings.autoWatering,
@@ -91,7 +104,8 @@ class SettingsScreen extends ConsumerWidget {
                 divisions: 25,
                 value: settings.autoWaterThreshold,
                 label: fmt.percent(settings.autoWaterThreshold),
-                onChanged: settings.autoWatering
+                onChanged:
+                    ref.watch(supportsWateringProvider) && settings.autoWatering
                     ? notifier.setAutoWaterThreshold
                     : null,
               ),
@@ -107,7 +121,9 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (enabled) async {
                   notifier.setNotificationsEnabled(enabled);
                   if (enabled) {
-                    await ref.read(notificationServiceProvider).requestPermission();
+                    await ref
+                        .read(notificationServiceProvider)
+                        .requestPermission();
                   }
                 },
               ),
@@ -124,7 +140,12 @@ class SettingsScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.wifi_tethering),
                 title: Text(l10n.connection),
-                trailing: Text(l10n.connectionDemo),
+                subtitle: Text(
+                  PotText.connection(
+                    l10n,
+                    ref.watch(connectionProvider).asData?.value,
+                  ),
+                ),
               ),
             ],
           ),

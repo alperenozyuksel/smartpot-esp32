@@ -18,7 +18,11 @@ class CareScreen extends StatelessWidget {
       (Icons.grass, l10n.careSoilTitle, l10n.careSoilBody),
       (Icons.thermostat, l10n.careTempTitle, l10n.careTempBody),
       (Icons.cloud_outlined, l10n.careHumidityTitle, l10n.careHumidityBody),
-      (Icons.science_outlined, l10n.careFertilizerTitle, l10n.careFertilizerBody),
+      (
+        Icons.science_outlined,
+        l10n.careFertilizerTitle,
+        l10n.careFertilizerBody,
+      ),
       (Icons.call_split, l10n.carePropagationTitle, l10n.carePropagationBody),
       (Icons.pets, l10n.carePetsTitle, l10n.carePetsBody),
       (Icons.healing_outlined, l10n.careProblemsTitle, l10n.careProblemsBody),
@@ -48,9 +52,10 @@ class CareScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              myPlant.name,
-                              style: theme.textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w800),
+                              l10n.plantDisplayName,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             Text(
                               myPlant.species,
@@ -69,7 +74,10 @@ class CareScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _Fact(label: l10n.careFamily, value: myPlant.family),
                   _Fact(label: l10n.careOrigin, value: l10n.careOriginValue),
-                  _Fact(label: l10n.careCommonName, value: myPlant.commonName),
+                  _Fact(
+                    label: l10n.careCommonName,
+                    value: l10n.plantCommonName,
+                  ),
                 ],
               ),
             ),
@@ -122,15 +130,17 @@ class _Fact extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

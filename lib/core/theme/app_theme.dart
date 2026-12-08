@@ -15,18 +15,21 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: succulentGreen,
-      brightness: brightness,
-    ).copyWith(
-      tertiary: isDark ? const Color(0xFFE59A75) : terracotta,
-      surface: isDark ? const Color(0xFF121712) : const Color(0xFFF5F7F0),
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: succulentGreen,
+          brightness: brightness,
+        ).copyWith(
+          tertiary: isDark ? const Color(0xFFE59A75) : terracotta,
+          surface: isDark ? const Color(0xFF121712) : const Color(0xFFF5F7F0),
+        );
 
     // Derive custom text styles from the platform typography so they keep
     // the right font family (a bare TextStyle has none).
-    final textTheme =
-        ThemeData(useMaterial3: true, colorScheme: scheme).textTheme;
+    final textTheme = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+    ).textTheme;
 
     return ThemeData(
       useMaterial3: true,
@@ -80,14 +83,14 @@ class StatusColors {
   static const _bad = Color(0xFFD64545);
 
   static Color forMetric(MetricStatus status) => switch (status) {
-        MetricStatus.ideal => _good,
-        MetricStatus.slightlyLow || MetricStatus.slightlyHigh => _warn,
-        MetricStatus.low || MetricStatus.high => _bad,
-      };
+    MetricStatus.ideal => _good,
+    MetricStatus.slightlyLow || MetricStatus.slightlyHigh => _warn,
+    MetricStatus.low || MetricStatus.high => _bad,
+  };
 
   static Color forHealth(PlantHealth health) => switch (health) {
-        PlantHealth.healthy => _good,
-        PlantHealth.needsWater => AppTheme.waterBlue,
-        PlantHealth.attention => _warn,
-      };
+    PlantHealth.healthy => _good,
+    PlantHealth.needsWater => AppTheme.waterBlue,
+    PlantHealth.attention => _warn,
+  };
 }

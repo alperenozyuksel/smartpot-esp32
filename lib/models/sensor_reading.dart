@@ -12,7 +12,7 @@ class SensorReading {
 
   final DateTime time;
 
-  /// Volumetric soil moisture, percent.
+  /// Calibrated relative soil wetness, percent; NaN when unavailable.
   final double soilMoisture;
 
   /// Air temperature, °C.
@@ -25,11 +25,11 @@ class SensorReading {
   final double humidity;
 
   double valueOf(Metric metric) => switch (metric) {
-        Metric.soilMoisture => soilMoisture,
-        Metric.temperature => temperature,
-        Metric.light => light,
-        Metric.humidity => humidity,
-      };
+    Metric.soilMoisture => soilMoisture,
+    Metric.temperature => temperature,
+    Metric.light => light,
+    Metric.humidity => humidity,
+  };
 
   SensorReading copyWith({
     DateTime? time,

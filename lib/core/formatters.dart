@@ -30,23 +30,26 @@ class Fmt {
 
   /// Bare number used inside sentences ("%{value}", "{value} °C").
   String valueOnly(Metric metric, double value) => switch (metric) {
-        Metric.temperature => number(value, decimals: 1),
-        Metric.light => number(value.roundToDouble()),
-        Metric.soilMoisture || Metric.humidity => value.round().toString(),
-      };
+    Metric.temperature => number(value, decimals: 1),
+    Metric.light => number(value.roundToDouble()),
+    Metric.soilMoisture || Metric.humidity => value.round().toString(),
+  };
 
-  String metric(Metric metric, double value) => switch (metric) {
-        Metric.soilMoisture || Metric.humidity => percent(value),
-        Metric.temperature => '${number(value, decimals: 1)} °C',
-        Metric.light => '${number(value.roundToDouble())} lx',
-      };
+  String metric(Metric metric, double value) => !value.isFinite
+      ? '—'
+      : switch (metric) {
+          Metric.soilMoisture || Metric.humidity => percent(value),
+          Metric.temperature => '${number(value, decimals: 1)} °C',
+          Metric.light => '${number(value.roundToDouble())} lx',
+        };
 
   String idealRange(Metric metric) {
     final r = PlantProfile.rangeOf(metric);
     return switch (metric) {
-      Metric.soilMoisture || Metric.humidity => _percentFirst
-          ? '%${r.idealMin.round()}–${r.idealMax.round()}'
-          : '${r.idealMin.round()}–${r.idealMax.round()}%',
+      Metric.soilMoisture || Metric.humidity =>
+        _percentFirst
+            ? '%${r.idealMin.round()}–${r.idealMax.round()}'
+            : '${r.idealMin.round()}–${r.idealMax.round()}%',
       Metric.temperature => '${r.idealMin.round()}–${r.idealMax.round()} °C',
       Metric.light => '${number(r.idealMin)}–${number(r.idealMax)} lx',
     };
@@ -68,16 +71,16 @@ class Fmt {
 
 extension MetricL10n on Metric {
   String label(AppLocalizations l10n) => switch (this) {
-        Metric.soilMoisture => l10n.metricSoilMoisture,
-        Metric.temperature => l10n.metricTemperature,
-        Metric.light => l10n.metricLight,
-        Metric.humidity => l10n.metricHumidity,
-      };
+    Metric.soilMoisture => l10n.metricSoilMoisture,
+    Metric.temperature => l10n.metricTemperature,
+    Metric.light => l10n.metricLight,
+    Metric.humidity => l10n.metricHumidity,
+  };
 
   IconData get icon => switch (this) {
-        Metric.soilMoisture => Icons.water_drop_outlined,
-        Metric.temperature => Icons.thermostat,
-        Metric.light => Icons.wb_sunny_outlined,
-        Metric.humidity => Icons.cloud_outlined,
-      };
+    Metric.soilMoisture => Icons.water_drop_outlined,
+    Metric.temperature => Icons.thermostat,
+    Metric.light => Icons.wb_sunny_outlined,
+    Metric.humidity => Icons.cloud_outlined,
+  };
 }

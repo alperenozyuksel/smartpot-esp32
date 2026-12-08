@@ -9,39 +9,51 @@ SensorReading reading({
   double light = 12000,
   double humidity = 40,
   DateTime? time,
-}) =>
-    SensorReading(
-      time: time ?? DateTime(2026, 6, 1, 13),
-      soilMoisture: soil,
-      temperature: temp,
-      light: light,
-      humidity: humidity,
-    );
+}) => SensorReading(
+  time: time ?? DateTime(2026, 6, 1, 13),
+  soilMoisture: soil,
+  temperature: temp,
+  light: light,
+  humidity: humidity,
+);
 
 void main() {
   group('statusOf', () {
     test('soil moisture bands', () {
-      expect(PlantProfile.statusOf(Metric.soilMoisture, 25), MetricStatus.ideal);
-      expect(PlantProfile.statusOf(Metric.soilMoisture, 12),
-          MetricStatus.slightlyLow);
+      expect(
+        PlantProfile.statusOf(Metric.soilMoisture, 25),
+        MetricStatus.ideal,
+      );
+      expect(
+        PlantProfile.statusOf(Metric.soilMoisture, 12),
+        MetricStatus.slightlyLow,
+      );
       expect(PlantProfile.statusOf(Metric.soilMoisture, 8), MetricStatus.low);
-      expect(PlantProfile.statusOf(Metric.soilMoisture, 50),
-          MetricStatus.slightlyHigh);
+      expect(
+        PlantProfile.statusOf(Metric.soilMoisture, 50),
+        MetricStatus.slightlyHigh,
+      );
       expect(PlantProfile.statusOf(Metric.soilMoisture, 70), MetricStatus.high);
     });
 
     test('darkness only counts as low light during the day', () {
       final noon = DateTime(2026, 6, 1, 13);
       final night = DateTime(2026, 6, 1, 23);
-      expect(PlantProfile.statusOf(Metric.light, 500, at: noon),
-          MetricStatus.low);
-      expect(PlantProfile.statusOf(Metric.light, 500, at: night),
-          MetricStatus.slightlyLow);
+      expect(
+        PlantProfile.statusOf(Metric.light, 500, at: noon),
+        MetricStatus.low,
+      );
+      expect(
+        PlantProfile.statusOf(Metric.light, 500, at: night),
+        MetricStatus.slightlyLow,
+      );
     });
 
     test('humidity is never too low', () {
-      expect(PlantProfile.statusOf(Metric.humidity, 5),
-          MetricStatus.slightlyLow);
+      expect(
+        PlantProfile.statusOf(Metric.humidity, 5),
+        MetricStatus.slightlyLow,
+      );
     });
   });
 

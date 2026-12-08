@@ -28,9 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSettings => 'Settings';
 
   @override
-  String get connectedDemo => 'Connected · demo data';
-
-  @override
   String lastUpdated(String time) {
     return 'Updated $time';
   }
@@ -425,4 +422,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get version => 'Version';
+
+  @override
+  String get bleDisconnected => 'ESP32 not connected';
+
+  @override
+  String get bleConnected => 'SmartPot-ESP32 • BLE connected';
+
+  @override
+  String get bleStale => 'Data stream stopped • readings are outdated';
+
+  @override
+  String get bleInvalidPacket => 'Invalid SmartPot BLE packet';
+
+  @override
+  String get bleInvalidValues => 'Sensor packet values are out of range';
+
+  @override
+  String get bleScanning => 'Searching for SmartPot…';
+
+  @override
+  String get bleConnecting => 'Connecting to ESP32…';
+
+  @override
+  String get bleConnectionLost => 'Connection lost • please reconnect';
+
+  @override
+  String get bleDataError =>
+      'Could not receive Bluetooth data. Please reconnect.';
+
+  @override
+  String get bleConnectionFailed =>
+      'Could not connect. Check Bluetooth, device power and permissions, then try again.';
+
+  @override
+  String get bleWaiting => 'ESP32 not connected • waiting for readings';
+
+  @override
+  String get bleConnectFirst => 'Connect to ESP32 first';
+
+  @override
+  String get bleNoReading => 'No valid reading received';
+
+  @override
+  String get bleNoPump => 'No pump is configured for this hardware';
+
+  @override
+  String get sensorReadFailed =>
+      'Could not read sensors. Check the connection and try again.';
+
+  @override
+  String blePacketInfo(String sequence, String adc) {
+    return 'Readings every 2 seconds • Packet #$sequence • ADC $adc';
+  }
+
+  @override
+  String get bleSensors => 'DHT22 · BH1750 · Capacitive soil moisture';
+
+  @override
+  String get connectEsp32 => 'Connect to ESP32';
+
+  @override
+  String get stop => 'Stop';
+
+  @override
+  String get waitingSensorData => 'Waiting for sensor data. Connect to ESP32.';
+
+  @override
+  String get missingSensorData =>
+      'Sensor data is missing • check connections and calibration.';
+
+  @override
+  String get sensorUnavailable => 'No sensor data';
+
+  @override
+  String get monitoringOnly =>
+      'Sensor monitoring only • No pump/relay is configured. Watering controls are disabled.';
+
+  @override
+  String sessionHistory(String connection) {
+    return '$connection • Records from this session';
+  }
+
+  @override
+  String get historyWaiting =>
+      'Waiting for at least two valid readings to draw the chart.';
+
+  @override
+  String get plantDisplayName => 'Succulent plant';
+
+  @override
+  String get plantCommonName => 'Fairy washboard';
 }

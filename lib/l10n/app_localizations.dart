@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -133,12 +130,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get navSettings;
-
-  /// No description provided for @connectedDemo.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected · demo data'**
-  String get connectedDemo;
 
   /// No description provided for @lastUpdated.
   ///
@@ -805,6 +796,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version'**
   String get version;
+
+  /// No description provided for @bleDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'ESP32 not connected'**
+  String get bleDisconnected;
+
+  /// No description provided for @bleConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'SmartPot-ESP32 • BLE connected'**
+  String get bleConnected;
+
+  /// No description provided for @bleStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Data stream stopped • readings are outdated'**
+  String get bleStale;
+
+  /// No description provided for @bleInvalidPacket.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid SmartPot BLE packet'**
+  String get bleInvalidPacket;
+
+  /// No description provided for @bleInvalidValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor packet values are out of range'**
+  String get bleInvalidValues;
+
+  /// No description provided for @bleScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for SmartPot…'**
+  String get bleScanning;
+
+  /// No description provided for @bleConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to ESP32…'**
+  String get bleConnecting;
+
+  /// No description provided for @bleConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost • please reconnect'**
+  String get bleConnectionLost;
+
+  /// No description provided for @bleDataError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not receive Bluetooth data. Please reconnect.'**
+  String get bleDataError;
+
+  /// No description provided for @bleConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect. Check Bluetooth, device power and permissions, then try again.'**
+  String get bleConnectionFailed;
+
+  /// No description provided for @bleWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'ESP32 not connected • waiting for readings'**
+  String get bleWaiting;
+
+  /// No description provided for @bleConnectFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to ESP32 first'**
+  String get bleConnectFirst;
+
+  /// No description provided for @bleNoReading.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid reading received'**
+  String get bleNoReading;
+
+  /// No description provided for @bleNoPump.
+  ///
+  /// In en, this message translates to:
+  /// **'No pump is configured for this hardware'**
+  String get bleNoPump;
+
+  /// No description provided for @sensorReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read sensors. Check the connection and try again.'**
+  String get sensorReadFailed;
+
+  /// No description provided for @blePacketInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings every 2 seconds • Packet #{sequence} • ADC {adc}'**
+  String blePacketInfo(String sequence, String adc);
+
+  /// No description provided for @bleSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'DHT22 · BH1750 · Capacitive soil moisture'**
+  String get bleSensors;
+
+  /// No description provided for @connectEsp32.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to ESP32'**
+  String get connectEsp32;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
+  /// No description provided for @waitingSensorData.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for sensor data. Connect to ESP32.'**
+  String get waitingSensorData;
+
+  /// No description provided for @missingSensorData.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor data is missing • check connections and calibration.'**
+  String get missingSensorData;
+
+  /// No description provided for @sensorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor data'**
+  String get sensorUnavailable;
+
+  /// No description provided for @monitoringOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor monitoring only • No pump/relay is configured. Watering controls are disabled.'**
+  String get monitoringOnly;
+
+  /// No description provided for @sessionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'{connection} • Records from this session'**
+  String sessionHistory(String connection);
+
+  /// No description provided for @historyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for at least two valid readings to draw the chart.'**
+  String get historyWaiting;
+
+  /// No description provided for @plantDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Succulent plant'**
+  String get plantDisplayName;
+
+  /// No description provided for @plantCommonName.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairy washboard'**
+  String get plantCommonName;
 }
 
 class _AppLocalizationsDelegate

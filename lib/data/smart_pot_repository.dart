@@ -22,7 +22,10 @@ abstract class SmartPotRepository {
 
   /// Lets the pot water by itself when soil moisture drops below
   /// [threshold] percent.
-  void configureAutoWatering({required bool enabled, required double threshold});
+  void configureAutoWatering({
+    required bool enabled,
+    required double threshold,
+  });
 
   void dispose();
 }

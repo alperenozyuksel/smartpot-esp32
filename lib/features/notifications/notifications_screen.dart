@@ -47,7 +47,10 @@ class NotificationsScreen extends ConsumerWidget {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(height: 12),
-                  Text(l10n.noNotifications, style: theme.textTheme.titleMedium),
+                  Text(
+                    l10n.noNotifications,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ],
               ),
             )
@@ -62,8 +65,10 @@ class NotificationsScreen extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: ListTile(
                     onTap: a.read ? null : () => notifier.markRead(a.id),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     leading: CircleAvatar(
                       backgroundColor: color.withValues(alpha: 0.14),
                       foregroundColor: color,

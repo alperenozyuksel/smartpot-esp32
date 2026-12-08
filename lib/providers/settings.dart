@@ -79,7 +79,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setLanguage(String? code) {
     state = state.copyWith(languageCode: () => code);
-    code == null ? _prefs.remove(_kLanguage) : _prefs.setString(_kLanguage, code);
+    code == null
+        ? _prefs.remove(_kLanguage)
+        : _prefs.setString(_kLanguage, code);
   }
 
   void setAutoWatering(bool enabled) {
@@ -98,5 +100,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
+  SettingsNotifier.new,
+);

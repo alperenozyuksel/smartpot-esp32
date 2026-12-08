@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
-import '../models/sensor_reading.dart';
-import '../models/watering_event.dart';
-import 'smart_pot_repository.dart';
+import 'package:smartpot_app/models/sensor_reading.dart';
+import 'package:smartpot_app/models/watering_event.dart';
+import 'package:smartpot_app/data/smart_pot_repository.dart';
 
 /// Simulated pot used until the hardware/backend exists.
 ///
@@ -19,8 +19,8 @@ class MockSmartPotRepository implements SmartPotRepository {
     this.latency = const Duration(milliseconds: 250),
     int seed = 42,
     double? initialSoilMoisture,
-  })  : _clock = clock ?? DateTime.now,
-        _random = Random(seed) {
+  }) : _clock = clock ?? DateTime.now,
+       _random = Random(seed) {
     _generateHistory();
     if (initialSoilMoisture != null) {
       _current = _current.copyWith(soilMoisture: initialSoilMoisture);
@@ -72,10 +72,7 @@ class MockSmartPotRepository implements SmartPotRepository {
   Future<List<SensorReading>> fetchHistory(Duration range) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final cutoff = _clock().subtract(range);
-    return [
-      ..._history.where((r) => !r.time.isBefore(cutoff)),
-      _current,
-    ];
+    return [..._history.where((r) => !r.time.isBefore(cutoff)), _current];
   }
 
   @override
@@ -173,8 +170,12 @@ class MockSmartPotRepository implements SmartPotRepository {
 
   void _generateHistory() {
     final now = _clock();
-    final start = DateTime(now.year, now.month, now.day, now.hour)
-        .subtract(historyLength);
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+    ).subtract(historyLength);
     var moisture = 30.0;
     for (var t = start; t.isBefore(now); t = t.add(const Duration(hours: 1))) {
       moisture -= 0.2 + _random.nextDouble() * 0.08;
@@ -208,7 +209,7 @@ class MockSmartPotRepository implements SmartPotRepository {
 
   double _hourOf(DateTime t) => t.hour + t.minute / 60 + t.second / 3600;
 
-  /// 18.5–25.5 °C, warmest around 15:00.
+  /// 18.5â€“25.5 Â°C, warmest around 15:00.
   double _temperatureAt(DateTime t) =>
       22 + 3.5 * sin((_hourOf(t) - 9) / 24 * 2 * pi);
 
@@ -219,13 +220,12 @@ class MockSmartPotRepository implements SmartPotRepository {
     return 16000 * pow(sin(pi * (h - 6.5) / 13), 1.2).toDouble();
   }
 
-  /// 36–48 %, most humid in the early morning.
+  /// 36â€“48 %, most humid in the early morning.
   double _humidityAt(DateTime t) =>
       42 - 6 * sin((_hourOf(t) - 9) / 24 * 2 * pi);
 
   double _drift(double from, double target, double noise) =>
       from + (target - from) * 0.2 + _noise(noise);
 
-  double _noise(double amplitude) =>
-      (_random.nextDouble() * 2 - 1) * amplitude;
+  double _noise(double amplitude) => (_random.nextDouble() * 2 - 1) * amplitude;
 }

@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/alert_text.dart';
 import '../core/formatters.dart';
 import '../core/plant_profile.dart';
-import '../data/mock_smart_pot_repository.dart';
+import '../data/esp32_smart_pot_repository.dart';
 import '../data/smart_pot_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_alert.dart';
@@ -20,10 +20,9 @@ export 'settings.dart';
 // -----------------------------------------------------------------------------
 // Data
 
-/// The pot. Replace [MockSmartPotRepository] with the real implementation
-/// once the device/backend exists.
+/// Real ESP32 BLE readings; tests may override this provider.
 final repositoryProvider = Provider<SmartPotRepository>((ref) {
-  final repo = MockSmartPotRepository();
+  final repo = Esp32SmartPotRepository();
   ref.onDispose(repo.dispose);
   ref.listen<AppSettings>(
     settingsProvider,
@@ -35,6 +34,17 @@ final repositoryProvider = Provider<SmartPotRepository>((ref) {
   );
   return repo;
 });
+
+final connectionProvider = StreamProvider<PotConnection>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return repo is Esp32SmartPotRepository
+      ? repo.watchConnection()
+      : Stream.value(const PotConnection(PotStatus.connected, live: true));
+});
+
+final supportsWateringProvider = Provider<bool>(
+  (ref) => ref.watch(repositoryProvider) is! Esp32SmartPotRepository,
+);
 
 final readingProvider = StreamProvider<SensorReading>(
   (ref) => ref.watch(repositoryProvider).watchReadings(),
@@ -55,12 +65,14 @@ enum HistoryRange {
 /// Re-fetched whenever the plant is watered.
 final historyProvider =
     FutureProvider.family<List<SensorReading>, HistoryRange>((ref, range) {
-  ref.watch(wateringLogProvider);
-  return ref.watch(repositoryProvider).fetchHistory(range.duration);
-});
+      ref.watch(wateringLogProvider);
+      ref.watch(readingProvider);
+      return ref.watch(repositoryProvider).fetchHistory(range.duration);
+    });
 
-final notificationServiceProvider =
-    Provider<NotificationService>((ref) => NotificationService());
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => NotificationService(),
+);
 
 // -----------------------------------------------------------------------------
 // UI state
@@ -74,8 +86,9 @@ class ShellTabNotifier extends Notifier<int> {
   void select(int index) => state = index;
 }
 
-final shellTabProvider =
-    NotifierProvider<ShellTabNotifier, int>(ShellTabNotifier.new);
+final shellTabProvider = NotifierProvider<ShellTabNotifier, int>(
+  ShellTabNotifier.new,
+);
 
 class HistorySelection {
   const HistorySelection({
@@ -100,8 +113,8 @@ class HistorySelectionNotifier extends Notifier<HistorySelection> {
 
 final historySelectionProvider =
     NotifierProvider<HistorySelectionNotifier, HistorySelection>(
-  HistorySelectionNotifier.new,
-);
+      HistorySelectionNotifier.new,
+    );
 
 /// True while a manual watering started from the app is running.
 class WateringController extends Notifier<bool> {
@@ -119,8 +132,9 @@ class WateringController extends Notifier<bool> {
   }
 }
 
-final wateringControllerProvider =
-    NotifierProvider<WateringController, bool>(WateringController.new);
+final wateringControllerProvider = NotifierProvider<WateringController, bool>(
+  WateringController.new,
+);
 
 // -----------------------------------------------------------------------------
 // Alerts
@@ -150,9 +164,8 @@ class AlertsNotifier extends Notifier<List<AppAlert>> {
     return const [];
   }
 
-  void markRead(String id) => state = [
-        for (final a in state) a.id == id ? a.copyWith(read: true) : a,
-      ];
+  void markRead(String id) =>
+      state = [for (final a in state) a.id == id ? a.copyWith(read: true) : a];
 
   void markAllRead() => state = [for (final a in state) a.copyWith(read: true)];
 
@@ -160,7 +173,12 @@ class AlertsNotifier extends Notifier<List<AppAlert>> {
 
   // ---------------------------------------------------------------------------
 
-  AppAlert _alert(AlertType type, DateTime time, double value, {bool read = false}) {
+  AppAlert _alert(
+    AlertType type,
+    DateTime time,
+    double value, {
+    bool read = false,
+  }) {
     return AppAlert(
       id: '${type.name}-${time.microsecondsSinceEpoch}-${_seq++}',
       type: type,
@@ -176,17 +194,14 @@ class AlertsNotifier extends Notifier<List<AppAlert>> {
   }
 
   static double _valueFor(AlertType type, SensorReading r) => switch (type) {
-        AlertType.lowMoisture ||
-        AlertType.highMoisture ||
-        AlertType.wateredManual ||
-        AlertType.wateredAuto =>
-          r.soilMoisture,
-        AlertType.lowTemperature ||
-        AlertType.highTemperature =>
-          r.temperature,
-        AlertType.lowLight || AlertType.highLight => r.light,
-        AlertType.highHumidity => r.humidity,
-      };
+    AlertType.lowMoisture ||
+    AlertType.highMoisture ||
+    AlertType.wateredManual ||
+    AlertType.wateredAuto => r.soilMoisture,
+    AlertType.lowTemperature || AlertType.highTemperature => r.temperature,
+    AlertType.lowLight || AlertType.highLight => r.light,
+    AlertType.highHumidity => r.humidity,
+  };
 
   /// Past problems, already read, so the list is not empty on first launch.
   Future<void> _seedFromHistory() async {
@@ -274,10 +289,7 @@ class AlertsNotifier extends Notifier<List<AppAlert>> {
 
   static Locale _resolveLocale(Locale? preferred) {
     const supported = AppLocalizations.supportedLocales;
-    final candidates = [
-      ?preferred,
-      ...PlatformDispatcher.instance.locales,
-    ];
+    final candidates = [?preferred, ...PlatformDispatcher.instance.locales];
     for (final c in candidates) {
       for (final s in supported) {
         if (s.languageCode == c.languageCode) return s;
@@ -287,8 +299,9 @@ class AlertsNotifier extends Notifier<List<AppAlert>> {
   }
 }
 
-final alertsProvider =
-    NotifierProvider<AlertsNotifier, List<AppAlert>>(AlertsNotifier.new);
+final alertsProvider = NotifierProvider<AlertsNotifier, List<AppAlert>>(
+  AlertsNotifier.new,
+);
 
 final unreadAlertCountProvider = Provider<int>(
   (ref) => ref.watch(alertsProvider).where((a) => !a.read).length,

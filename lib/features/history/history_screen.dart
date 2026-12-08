@@ -12,13 +12,14 @@ import '../../l10n/app_localizations.dart';
 import '../../models/sensor_reading.dart';
 import '../../models/watering_event.dart';
 import '../../providers/providers.dart';
+import '../../core/pot_text.dart';
 
 Color metricColor(Metric metric) => switch (metric) {
-      Metric.soilMoisture => AppTheme.waterBlue,
-      Metric.temperature => AppTheme.terracotta,
-      Metric.light => const Color(0xFFE0A526),
-      Metric.humidity => const Color(0xFF6C8EAD),
-    };
+  Metric.soilMoisture => AppTheme.waterBlue,
+  Metric.temperature => AppTheme.terracotta,
+  Metric.light => const Color(0xFFE0A526),
+  Metric.humidity => const Color(0xFF6C8EAD),
+};
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
@@ -30,7 +31,9 @@ class HistoryScreen extends ConsumerWidget {
     final selection = ref.watch(historySelectionProvider);
     final notifier = ref.read(historySelectionProvider.notifier);
     final history = ref.watch(historyProvider(selection.range));
-    final log = ref.watch(wateringLogProvider).when(
+    final log = ref
+        .watch(wateringLogProvider)
+        .when(
           data: (log) => log,
           loading: () => const <WateringEvent>[],
           error: (_, _) => const <WateringEvent>[],
@@ -52,11 +55,28 @@ class HistoryScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                l10n.sessionHistory(
+                  PotText.connection(
+                    l10n,
+                    ref.watch(connectionProvider).asData?.value,
+                  ),
+                ),
+              ),
+            ),
             SegmentedButton<HistoryRange>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: HistoryRange.day, label: Text(l10n.range24h)),
-                ButtonSegment(value: HistoryRange.week, label: Text(l10n.range7d)),
+                ButtonSegment(
+                  value: HistoryRange.day,
+                  label: Text(l10n.range24h),
+                ),
+                ButtonSegment(
+                  value: HistoryRange.week,
+                  label: Text(l10n.range7d),
+                ),
               ],
               selected: {selection.range},
               onSelectionChanged: (s) => notifier.setRange(s.first),
@@ -86,9 +106,14 @@ class HistoryScreen extends ConsumerWidget {
                 height: 300,
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (e, _) => SizedBox(height: 300, child: Center(child: Text('$e'))),
+              error: (e, _) => SizedBox(
+                height: 300,
+                child: Center(child: Text(PotText.error(l10n, e))),
+              ),
               data: (readings) => _ChartSection(
-                readings: readings,
+                readings: readings
+                    .where((r) => r.valueOf(selection.metric).isFinite)
+                    .toList(),
                 metric: selection.metric,
                 range: selection.range,
                 waterings: log,
@@ -97,7 +122,9 @@ class HistoryScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             Text(
               l10n.wateringLogTitle,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 8),
             if (log.isEmpty)
@@ -139,7 +166,10 @@ class _ChartSection extends StatelessWidget {
     final fmt = Fmt.of(context);
     final theme = Theme.of(context);
     if (readings.length < 2) {
-      return const SizedBox(height: 300);
+      return SizedBox(
+        height: 300,
+        child: Center(child: Text(l10n.historyWaiting)),
+      );
     }
 
     final values = [for (final r in readings) r.valueOf(metric)];
@@ -198,8 +228,9 @@ class _ChartSection extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             l10n.idealRange(fmt.idealRange(metric)),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -226,8 +257,9 @@ class _HistoryChart extends StatelessWidget {
     final fmt = Fmt.of(context);
     final color = metricColor(metric);
     final start = readings.first.time;
-    double xOf(DateTime t) => t.difference(start).inMinutes / 60;
-    DateTime timeOf(double x) => start.add(Duration(minutes: (x * 60).round()));
+    double xOf(DateTime t) => t.difference(start).inMilliseconds / 3600000;
+    DateTime timeOf(double x) =>
+        start.add(Duration(milliseconds: (x * 3600000).round()));
 
     final spots = [
       for (final r in readings) FlSpot(xOf(r.time), r.valueOf(metric)),
@@ -240,8 +272,10 @@ class _HistoryChart extends StatelessWidget {
     final step = _niceStep((hi - lo) / 4);
     final minY = max(0.0, ((lo - step * 0.3) / step).floor() * step);
     final maxY = ((hi + step * 0.3) / step).ceil() * step;
-    final maxX = spots.last.x;
-    final xInterval = range == HistoryRange.day ? 6.0 : 24.0;
+    final maxX = max(spots.last.x, 0.001);
+    final xInterval = maxX < 6
+        ? maxX / 3
+        : (range == HistoryRange.day ? 6.0 : 24.0);
 
     final gridColor = theme.colorScheme.outlineVariant.withValues(alpha: 0.5);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
@@ -300,7 +334,11 @@ class _HistoryChart extends StatelessWidget {
                     : value.toStringAsFixed(0);
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: Text(text, style: labelStyle, textAlign: TextAlign.right),
+                  child: Text(
+                    text,
+                    style: labelStyle,
+                    textAlign: TextAlign.right,
+                  ),
                 );
               },
             ),
@@ -311,9 +349,13 @@ class _HistoryChart extends StatelessWidget {
               reservedSize: 28,
               interval: xInterval,
               getTitlesWidget: (value, meta) {
-                if (value > maxX - xInterval * 0.4) return const SizedBox.shrink();
+                if (value > maxX - xInterval * 0.4) {
+                  return const SizedBox.shrink();
+                }
                 final t = timeOf(value);
-                final text = range == HistoryRange.day
+                final text = maxX < 0.1
+                    ? fmt.timeWithSeconds(t)
+                    : range == HistoryRange.day
                     ? fmt.time(t)
                     : fmt.weekday(t);
                 return Padding(
@@ -377,7 +419,11 @@ double _niceStep(double rough) {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label, this.dashed = false});
+  const _Legend({
+    required this.color,
+    required this.label,
+    this.dashed = false,
+  });
 
   final Color color;
   final String label;
@@ -420,16 +466,18 @@ class _Stat extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   value,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -450,9 +498,7 @@ class _WateringTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final fmt = Fmt.of(context);
     final auto = event.source == WateringSource.auto;
-    final valueStyle = Theme.of(context)
-        .textTheme
-        .labelLarge
+    final valueStyle = Theme.of(context).textTheme.labelLarge
         ?.copyWith(fontWeight: FontWeight.w700);
     return ListTile(
       leading: CircleAvatar(
@@ -468,7 +514,11 @@ class _WateringTile extends StatelessWidget {
           Text(fmt.percent(event.moistureBefore), style: valueStyle),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Icon(Icons.arrow_forward, size: 16, color: AppTheme.waterBlue),
+            child: Icon(
+              Icons.arrow_forward,
+              size: 16,
+              color: AppTheme.waterBlue,
+            ),
           ),
           Text(fmt.percent(event.moistureAfter), style: valueStyle),
         ],

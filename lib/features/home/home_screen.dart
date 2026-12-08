@@ -8,8 +8,11 @@ import '../../l10n/app_localizations.dart';
 import '../../models/plant.dart';
 import '../../models/sensor_reading.dart';
 import '../../providers/providers.dart';
+import '../../core/pot_text.dart';
 import '../notifications/notifications_screen.dart';
 import 'widgets/health_chip.dart';
+import 'widgets/connection_card.dart';
+import 'widgets/language_menu.dart';
 import 'widgets/plant_illustration.dart';
 import 'widgets/sensor_card.dart';
 import 'widgets/watering_card.dart';
@@ -25,32 +28,92 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.homeTitle),
-        actions: const [_NotificationBell(), SizedBox(width: 8)],
+        actions: const [
+          LanguageMenu(),
+          _NotificationBell(),
+          SizedBox(width: 8),
+        ],
       ),
-      body: readingAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (reading) => RefreshIndicator(
-          onRefresh: () => ref.read(repositoryProvider).refresh(),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            children: [
-              _PlantCard(reading: reading),
-              const SizedBox(height: 22),
-              Text(
-                l10n.sensorsTitle,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              _SensorGrid(reading: reading),
-              const SizedBox(height: 22),
-              WateringCard(reading: reading),
-            ],
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: ConnectionCard(),
           ),
-        ),
+          Expanded(
+            child: readingAsync.when(
+              loading: () => Center(
+                child: Text(
+                  l10n.waitingSensorData,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              error: (e, _) => Center(child: Text(PotText.error(l10n, e))),
+              data: (reading) => RefreshIndicator(
+                onRefresh: () async {
+                  try {
+                    await ref.read(repositoryProvider).refresh();
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(PotText.error(l10n, e))),
+                      );
+                    }
+                  }
+                },
+                child: LayoutBuilder(
+                  builder: (context, constraints) => ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    children: [
+                      if (constraints.maxWidth >= 760)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: _PlantCard(reading: reading),
+                            ),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.sensorsTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _SensorGrid(reading: reading),
+                                  const SizedBox(height: 14),
+                                  WateringCard(reading: reading),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        _PlantCard(reading: reading),
+                        const SizedBox(height: 22),
+                        Text(
+                          l10n.sensorsTitle,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        _SensorGrid(reading: reading),
+                        const SizedBox(height: 22),
+                        WateringCard(reading: reading),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -87,17 +150,28 @@ class _PlantCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const _PulseDot(color: Color(0xFF3E9B57)),
+                  _PulseDot(
+                    color:
+                        (ref.watch(connectionProvider).asData?.value.live ??
+                            false)
+                        ? const Color(0xFF3E9B57)
+                        : Colors.orange,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      l10n.connectedDemo,
+                      PotText.connection(
+                        l10n,
+                        ref.watch(connectionProvider).asData?.value,
+                      ),
                       style: theme.textTheme.labelMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(
-                    l10n.lastUpdated(Fmt.of(context).timeWithSeconds(reading.time)),
+                    l10n.lastUpdated(
+                      Fmt.of(context).timeWithSeconds(reading.time),
+                    ),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -105,7 +179,7 @@ class _PlantCard extends ConsumerWidget {
                 ],
               ),
               SizedBox(
-                height: 240,
+                height: 170,
                 child: PlantIllustration(
                   vitality: PlantProfile.vitality(reading.soilMoisture),
                   watering: isWatering,
@@ -113,9 +187,10 @@ class _PlantCard extends ConsumerWidget {
                 ),
               ),
               Text(
-                myPlant.name,
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                l10n.plantDisplayName,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
@@ -129,7 +204,9 @@ class _PlantCard extends ConsumerWidget {
               HealthChip(health: health),
               const SizedBox(height: 8),
               Text(
-                HealthChip.message(l10n, health),
+                Metric.values.any((m) => !reading.valueOf(m).isFinite)
+                    ? l10n.missingSensorData
+                    : HealthChip.message(l10n, health),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
@@ -154,19 +231,19 @@ class _SensorGrid extends ConsumerWidget {
     }
 
     Widget card(Metric m) => Expanded(
-          child: SensorCard(
-            metric: m,
-            reading: reading,
-            onTap: () => openHistory(m),
-          ),
-        );
+      child: SensorCard(
+        metric: m,
+        reading: reading,
+        onTap: () => openHistory(m),
+      ),
+    );
 
     Widget row(Metric a, Metric b) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [card(a), const SizedBox(width: 12), card(b)],
-          ),
-        );
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [card(a), const SizedBox(width: 12), card(b)],
+      ),
+    );
 
     return Column(
       children: [

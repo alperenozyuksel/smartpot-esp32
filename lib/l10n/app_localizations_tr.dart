@@ -28,9 +28,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get navSettings => 'Ayarlar';
 
   @override
-  String get connectedDemo => 'Bağlı · demo verisi';
-
-  @override
   String lastUpdated(String time) {
     return 'Güncellendi $time';
   }
@@ -422,4 +419,95 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get version => 'Sürüm';
+
+  @override
+  String get bleDisconnected => 'ESP32 bağlı değil';
+
+  @override
+  String get bleConnected => 'SmartPot-ESP32 • BLE bağlı';
+
+  @override
+  String get bleStale => 'Veri akışı durdu • son ölçümler eski';
+
+  @override
+  String get bleInvalidPacket => 'Geçersiz SmartPot BLE paketi';
+
+  @override
+  String get bleInvalidValues => 'Sensör paketi aralık dışında';
+
+  @override
+  String get bleScanning => 'SmartPot aranıyor…';
+
+  @override
+  String get bleConnecting => 'ESP32 bağlantısı kuruluyor…';
+
+  @override
+  String get bleConnectionLost => 'Bağlantı koptu • yeniden bağlanın';
+
+  @override
+  String get bleDataError => 'Bluetooth verisi alınamadı. Yeniden bağlanın.';
+
+  @override
+  String get bleConnectionFailed =>
+      'Bağlanılamadı. Bluetooth, cihaz gücü ve izinleri kontrol edip tekrar deneyin.';
+
+  @override
+  String get bleWaiting => 'ESP32 bağlı değil • ölçüm bekleniyor';
+
+  @override
+  String get bleConnectFirst => 'Önce ESP32’ye bağlanın';
+
+  @override
+  String get bleNoReading => 'Geçerli ölçüm alınamadı';
+
+  @override
+  String get bleNoPump => 'Bu donanımda pompa tanımlı değil';
+
+  @override
+  String get sensorReadFailed =>
+      'Ölçüm alınamadı. Bağlantıyı kontrol edip tekrar deneyin.';
+
+  @override
+  String blePacketInfo(String sequence, String adc) {
+    return '2 saniyede bir ölçüm • Paket #$sequence • ADC $adc';
+  }
+
+  @override
+  String get bleSensors => 'DHT22 · BH1750 · Kapasitif toprak nemi';
+
+  @override
+  String get connectEsp32 => 'ESP32’ye bağlan';
+
+  @override
+  String get stop => 'Durdur';
+
+  @override
+  String get waitingSensorData =>
+      'Sensör verisi bekleniyor. ESP32’ye bağlanın.';
+
+  @override
+  String get missingSensorData =>
+      'Sensör verisi eksik • bağlantıları ve kalibrasyonu kontrol edin.';
+
+  @override
+  String get sensorUnavailable => 'Sensör verisi yok';
+
+  @override
+  String get monitoringOnly =>
+      'Yalnızca sensör izleme • Bu donanımda pompa/röle tanımlı değil. Sulama kontrolü kapalı.';
+
+  @override
+  String sessionHistory(String connection) {
+    return '$connection • Bu oturumun kayıtları';
+  }
+
+  @override
+  String get historyWaiting =>
+      'Grafik için en az iki geçerli ölçüm bekleniyor.';
+
+  @override
+  String get plantDisplayName => 'Sukulent';
+
+  @override
+  String get plantCommonName => 'Çamaşır tahtası sukulenti';
 }
