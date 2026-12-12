@@ -3,16 +3,22 @@
 #include <DHT.h>
 #include <BLE.h> // Espressif Arduino ESP32 core 4.0.0
 #include <math.h>
+#include <Preferences.h>
+#include "SoilSignal.h"
 
-// NodeMCU-32S: original wiring preserved.
+// NodeMCU-32S: final wiring, with automatic sensor recovery.
 #define DHTPIN 4
 #define DHTTYPE DHT22
 #define SOIL_PIN 34
-const int DRY_VALUE = 3000;
-const int WET_VALUE = 1200;
-// The supplied hardware notes report a faulty soil sensor.
-// Replace and calibrate it, then set this to true.
-const bool SOIL_SENSOR_READY = false;
+const int I2C_SDA_PIN = 21;
+const int I2C_SCL_PIN = 22;
+int dryValue = 3000;
+int wetValue = 1200;
+SoilSignal soilSignal;
+Preferences calibration;
+char serialCommand[64];
+size_t commandLength = 0;
+bool commandOverflow = false;
 
 const char* SERVICE_UUID = "7c6a1000-8e1f-4b4d-9c2a-6d8e9f001001";
 const char* READING_UUID = "7c6a1001-8e1f-4b4d-9c2a-6d8e9f001001";
@@ -24,6 +30,61 @@ volatile bool connected = false;
 volatile bool restartAdvertising = false;
 uint16_t sequenceNumber = 0;
 uint32_t lastSample = 0;
+uint32_t lastLightAttempt = 0;
+uint32_t lightReadyAt = 0;
+
+void handleSerial() {
+  while (Serial.available()) {
+    const char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (commandLength < sizeof(serialCommand) - 1) serialCommand[commandLength++] = c;
+      else commandOverflow = true;
+      continue;
+    }
+    serialCommand[commandLength] = 0;
+    int dry, wet;
+    char trailing;
+    if (!commandOverflow && sscanf(serialCommand, "SOILCAL %d %d %c", &dry, &wet, &trailing) == 2 &&
+        wet >= 200 && dry <= 3900 && dry - wet >= 100) {
+      // Store both endpoints in one NVS entry; no firmware upload required.
+      uint32_t endpoints = ((uint32_t)dry << 16) | (uint32_t)wet;
+      if (calibration.putUInt("endpoints", endpoints) == sizeof(endpoints)) {
+        dryValue = dry; wetValue = wet; soilSignal.reset();
+        Serial.printf("SOILCAL saved dry=%d wet=%d\n", dryValue, wetValue);
+      } else Serial.println("SOILCAL save failed");
+    } else if (commandLength > 0) {
+      Serial.println("Use SOILCAL <dryADC> <wetADC>; 200<=wet<dry<=3900, gap>=100");
+    }
+    commandLength = 0;
+    commandOverflow = false;
+  }
+}
+
+void initializeLight() {
+  lastLightAttempt = millis();
+  lightReady = false;
+  Wire.end();
+  bool busReady = Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, 100000);
+  Wire.setTimeOut(50);
+  delay(10);
+  Serial.printf("I2C SDA=%d SCL=%d init=%d levels=%d/%d\n",
+    I2C_SDA_PIN, I2C_SCL_PIN, busReady, digitalRead(I2C_SDA_PIN), digitalRead(I2C_SCL_PIN));
+  if (!busReady) return;
+  const uint8_t addresses[] = {0x23, 0x5C};
+  for (uint8_t address : addresses) {
+    Wire.beginTransmission(address);
+    uint8_t error = Wire.endTransmission();
+    Serial.printf("BH1750 probe address=0x%02X result=%u\n", address, error);
+    if (error == 0 && lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, address, &Wire)) {
+      lightReady = true;
+      lightReadyAt = millis();
+      Serial.printf("BH1750 initialized at 0x%02X\n", address);
+      return;
+    }
+  }
+  Serial.println("BH1750 unavailable; retrying in 10 seconds");
+}
 
 void put16(uint8_t* p, uint16_t v) { p[0] = v; p[1] = v >> 8; }
 void put32(uint8_t* p, uint32_t v) {
@@ -36,15 +97,29 @@ void sampleAndPublish() {
   uint8_t flags = 0;
   humidity = dht.readHumidity();
   temperature = dht.readTemperature();
-  lux = lightReady ? lightMeter.readLightLevel() : -1;
-  soilRaw = analogRead(SOIL_PIN);
+  const bool lightConversionReady = lightReady && (uint32_t)(millis() - lightReadyAt) >= 200;
+  lux = lightConversionReady ? lightMeter.readLightLevel() : -1;
+  if (lightConversionReady && (!isfinite(lux) || lux < 0 || lux > 100000)) {
+    lightReady = false;
+    Serial.println("BH1750 reading failed; reconnect pending");
+  }
+  int minimum = 4095, maximum = 0, sum = 0;
+  for (int i = 0; i < 16; ++i) {
+    int raw = analogRead(SOIL_PIN);
+    sum += raw;
+    if (raw < minimum) minimum = raw;
+    if (raw > maximum) maximum = raw;
+    delay(2);
+  }
+  soilRaw = sum / 16;
+  bool soilValid = soilSignal.update(soilRaw, minimum, maximum);
   if (isfinite(temperature) && isfinite(humidity) &&
       temperature >= -40 && temperature <= 80 && humidity >= 0 && humidity <= 100) flags |= 1;
   if (isfinite(lux) && lux >= 0 && lux <= 100000) flags |= 2;
-  if (SOIL_SENSOR_READY && DRY_VALUE > WET_VALUE && soilRaw > 0 && soilRaw < 4095) flags |= 4;
-  float soil = DRY_VALUE > WET_VALUE
-      ? constrain(100.0f * (DRY_VALUE - soilRaw) / (DRY_VALUE - WET_VALUE), 0.0f, 100.0f)
-      : 0.0f;
+  if (soilValid) flags |= 4;
+  float soil = soilValid
+      ? constrain(100.0f * (dryValue - soilRaw) / (dryValue - wetValue), 0.0f, 100.0f)
+      : NAN;
   uint8_t packet[20] = {};
   packet[0] = 1;
   packet[1] = flags;
@@ -64,9 +139,17 @@ void sampleAndPublish() {
 void setup() {
   Serial.begin(115200);
   dht.begin();
-  Wire.begin(21, 22);
   analogReadResolution(12);
-  lightReady = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
+  pinMode(SOIL_PIN, INPUT);
+  calibration.begin("smartpot", false);
+  uint32_t endpoints = calibration.getUInt("endpoints", (3000UL << 16) | 1200UL);
+  int savedDry = endpoints >> 16, savedWet = endpoints & 0xffff;
+  if (savedWet >= 200 && savedDry <= 3900 && savedDry - savedWet >= 100) {
+    dryValue = savedDry; wetValue = savedWet;
+  }
+  Serial.printf("SmartPot reconnect firmware: DHT=4 SOIL=34 SDA=21 SCL=22; soil calibration %d/%d\n", dryValue, wetValue);
+  delay(500);
+  initializeLight();
   if (!BLE.begin("SmartPot-ESP32")) {
     Serial.println("BLE init failed");
     while (true) delay(1000);
@@ -103,11 +186,16 @@ void setup() {
 }
 
 void loop() {
+  handleSerial();
   if (restartAdvertising) {
     restartAdvertising = false;
     BLE.startAdvertising();
   }
   uint32_t now = millis();
+  if (!lightReady && (uint32_t)(now - lastLightAttempt) >= 10000) {
+    initializeLight();
+    now = millis();
+  }
   if ((uint32_t)(now - lastSample) >= 2000) {
     lastSample = now;
     sampleAndPublish();

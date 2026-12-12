@@ -427,7 +427,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bleDisconnected => 'ESP32 not connected';
 
   @override
-  String get bleConnected => 'SmartPot-ESP32 • BLE connected';
+  String get bleConnected => 'Connected';
 
   @override
   String get bleStale => 'Data stream stopped • readings are outdated';
@@ -486,7 +486,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stop => 'Stop';
 
   @override
-  String get waitingSensorData => 'Waiting for sensor data. Connect to ESP32.';
+  String get waitingSensorData =>
+      'Waiting for sensor data. Tap Connect to get started.';
 
   @override
   String get missingSensorData =>
@@ -513,4 +514,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantCommonName => 'Fairy washboard';
+
+  @override
+  String get uiConnect => 'Connect';
+
+  @override
+  String get uiDisconnect => 'Disconnect';
+
+  @override
+  String get uiConnected => 'Connected';
+
+  @override
+  String get uiDisconnected => 'Not connected';
+
+  @override
+  String get uiConnecting => 'Connecting…';
+
+  @override
+  String get uiStale => 'Connection interrupted';
+
+  @override
+  String get uiConnectionIssue => 'Connection failed';
 }

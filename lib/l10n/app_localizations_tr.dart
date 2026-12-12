@@ -424,7 +424,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bleDisconnected => 'ESP32 bağlı değil';
 
   @override
-  String get bleConnected => 'SmartPot-ESP32 • BLE bağlı';
+  String get bleConnected => 'Bağlı';
 
   @override
   String get bleStale => 'Veri akışı durdu • son ölçümler eski';
@@ -483,7 +483,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get waitingSensorData =>
-      'Sensör verisi bekleniyor. ESP32’ye bağlanın.';
+      'Sensör verisi bekleniyor. Başlamak için Bağlan’a dokunun.';
 
   @override
   String get missingSensorData =>
@@ -510,4 +510,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get plantCommonName => 'Çamaşır tahtası sukulenti';
+
+  @override
+  String get uiConnect => 'Bağlan';
+
+  @override
+  String get uiDisconnect => 'Bağlantıyı kes';
+
+  @override
+  String get uiConnected => 'Bağlı';
+
+  @override
+  String get uiDisconnected => 'Bağlı değil';
+
+  @override
+  String get uiConnecting => 'Bağlanıyor…';
+
+  @override
+  String get uiStale => 'Bağlantı kesildi';
+
+  @override
+  String get uiConnectionIssue => 'Bağlantı hatası';
 }

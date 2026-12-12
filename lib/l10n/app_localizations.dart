@@ -806,7 +806,7 @@ abstract class AppLocalizations {
   /// No description provided for @bleConnected.
   ///
   /// In en, this message translates to:
-  /// **'SmartPot-ESP32 • BLE connected'**
+  /// **'Connected'**
   String get bleConnected;
 
   /// No description provided for @bleStale.
@@ -914,7 +914,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingSensorData.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for sensor data. Connect to ESP32.'**
+  /// **'Waiting for sensor data. Tap Connect to get started.'**
   String get waitingSensorData;
 
   /// No description provided for @missingSensorData.
@@ -958,6 +958,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fairy washboard'**
   String get plantCommonName;
+
+  /// No description provided for @uiConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get uiConnect;
+
+  /// No description provided for @uiDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get uiDisconnect;
+
+  /// No description provided for @uiConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get uiConnected;
+
+  /// No description provided for @uiDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get uiDisconnected;
+
+  /// No description provided for @uiConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get uiConnecting;
+
+  /// No description provided for @uiStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted'**
+  String get uiStale;
+
+  /// No description provided for @uiConnectionIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get uiConnectionIssue;
 }
 
 class _AppLocalizationsDelegate

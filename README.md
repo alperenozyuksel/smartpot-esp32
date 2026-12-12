@@ -1,8 +1,10 @@
-# SmartPot ESP32 — v1.1.0
+# SmartPot ESP32
 
 A Flutter app that monitors temperature, air humidity, light, and soil moisture using the ESP32's built-in Bluetooth Low Energy connection. Turkish and English are supported. Neither the app nor the firmware includes a simulation mode; no sample readings are shown before a sensor connection is established.
 
 ## APK installation
+
+The published v1.1.0 APK uses the original connection panel. The current source on `main` includes a compact **Connect** / **Disconnect** button and updated firmware with automatic sensor recovery. Build from source to use the updated interface.
 
 1. Download `SmartPot-1.1.0.apk` from the [latest release](https://github.com/alperenozyuksel/smartpot-esp32/releases/latest) and open it on your Android phone.
 2. If prompted by Android, allow the app opening the file to install unknown apps.
@@ -25,7 +27,11 @@ Board: **NodeMCU-32S / ESP32**. No external Bluetooth module is required.
 
 Open [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) in the Arduino IDE. Use **Espressif ESP32 4.0.0**, **BH1750 1.3.0**, **DHT sensor library 1.4.7**, and **Adafruit Unified Sensor 1.1.15**. Select NodeMCU-32S and upload the sketch. Set the serial monitor to 115200 baud. The firmware uses the `BLE.h` API from ESP32 core 4.0.
 
-The supplied hardware notes reported a faulty soil sensor, so `SOIL_SENSOR_READY = false` is the default. Replace the sensor, measure its dry/wet ADC values, update `DRY_VALUE` / `WET_VALUE`, and set `SOIL_SENSOR_READY = true` before uploading again. The default values of 3000/1200 are not a substitute for calibrating your own sensor. Invalid readings are displayed as **—**; the other sensors operate independently.
+The firmware continuously monitors all sensor inputs. BH1750 initialization is retried every 10 seconds at addresses `0x23` and `0x5C`, including after failed reads. Soil ADC readings are averaged over 16 samples and accepted after three consecutive stable, plausible measurement windows (about 6 seconds). Missing or rejected readings are displayed as **—**. Replacing a sensor on the same pins does not require another firmware upload.
+
+The soil filter checks signal quality; it cannot identify a physically connected or healthy analog sensor. An unplugged GPIO34 can float. For reliable unplugged detection, fit an external 100 kΩ resistor between GPIO34 and GND. A faulty sensor producing a stable voltage can still pass the filter.
+
+Default soil calibration is dry=3000, wet=1200. To calibrate without reflashing, measure your sensor's endpoints and send `SOILCAL 3000 1200` with your measured values through the 115200-baud serial monitor with newline enabled. The first value is dry, the second wet; supported values satisfy `200 <= wet < dry <= 3900` with a gap of at least 100. Successful settings are saved in ESP32 nonvolatile memory. The defaults are not a substitute for actual calibration. See [firmware recovery notes](firmware/README.md).
 
 No pump/relay hardware is configured, and no watering commands are sent. History contains only real measurements received during the current session. Up to 43,200 records are kept in memory and cleared when the app closes. Data is marked as stale if no new packet arrives for eight seconds.
 
@@ -54,7 +60,7 @@ Output: `build/app/outputs/flutter-apk/app-release.apk`. Your SDK/JDK installati
 
 ## Verification scope
 
-Physical ESP32-to-phone testing has not been performed. See the verification document for the checks completed and their limitations. The soil sensor remains disabled until it is replaced and calibrated, and pump control is not available.
+Physical ESP32-to-phone BLE testing has not been performed. DHT22 readings have been verified over USB in the local web preview. The reported faulty light and soil sensors have not been validated as healthy; replacement-sensor recovery still requires a physical check. See the verification document for the completed checks and limitations. Pump control is not available.
 
 ## Attribution and licenses
 

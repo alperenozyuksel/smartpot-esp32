@@ -237,7 +237,7 @@
   "aboutSection": "About",
   "version": "Version",
   "bleDisconnected": "ESP32 not connected",
-  "bleConnected": "SmartPot-ESP32 • BLE connected",
+  "bleConnected": "Connected",
   "bleStale": "Data stream stopped • readings are outdated",
   "bleInvalidPacket": "Invalid SmartPot BLE packet",
   "bleInvalidValues": "Sensor packet values are out of range",
@@ -255,7 +255,7 @@
   "bleSensors": "DHT22 · BH1750 · Capacitive soil moisture",
   "connectEsp32": "Connect to ESP32",
   "stop": "Stop",
-  "waitingSensorData": "Waiting for sensor data. Connect to ESP32.",
+  "waitingSensorData": "Waiting for sensor data. Tap Connect to get started.",
   "missingSensorData": "Sensor data is missing • check connections and calibration.",
   "sensorUnavailable": "No sensor data",
   "monitoringOnly": "Sensor monitoring only • No pump/relay is configured. Watering controls are disabled.",
@@ -279,5 +279,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "uiConnect": "Connect",
+  "uiDisconnect": "Disconnect",
+  "uiConnected": "Connected",
+  "uiDisconnected": "Not connected",
+  "uiConnecting": "Connecting…",
+  "uiStale": "Connection interrupted",
+  "uiConnectionIssue": "Connection failed"
 }
