@@ -4,12 +4,12 @@ A Flutter app that monitors temperature, air humidity, light, and soil moisture 
 
 ## APK installation
 
-The published v1.1.0 APK uses the original connection panel. The current source on `main` includes a compact **Connect** / **Disconnect** button and updated firmware with automatic sensor recovery. Build from source to use the updated interface.
+The v1.2.0 APK includes a compact **Connect** / **Disconnect** button. Automatic sensor recovery runs on the ESP32 and requires the updated firmware in this repository.
 
-1. Download `SmartPot-1.1.0.apk` from the [latest release](https://github.com/alperenozyuksel/smartpot-esp32/releases/latest) and open it on your Android phone.
+1. Download `SmartPot-1.2.0.apk` from the [latest release](https://github.com/alperenozyuksel/smartpot-esp32/releases/latest) and open it on your Android phone.
 2. If prompted by Android, allow the app opening the file to install unknown apps.
 3. Flash the firmware described below onto the ESP32. Enable Bluetooth on your phone.
-4. Tap **Connect to ESP32** and grant Bluetooth/nearby device permissions. Older Android versions may also require location permission and enabled location services.
+4. Tap **Connect** and grant Bluetooth/nearby device permissions. Older Android versions may also require location permission and enabled location services.
 5. Choose Turkish, English, or System from the language menu in the top-right corner or from Settings. Your preference is saved.
 
 Android 7.0/API 24 and later are supported. The APK is a release-mode build signed with a development key for sideloading. Configure your own permanent release signing key before publishing to the Play Store.

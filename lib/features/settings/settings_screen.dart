@@ -10,7 +10,10 @@ import '../home/widgets/connection_card.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const appVersion = '1.0.0';
+  static const appVersion = String.fromEnvironment(
+    'FLUTTER_BUILD_NAME',
+    defaultValue: '1.2.0',
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
