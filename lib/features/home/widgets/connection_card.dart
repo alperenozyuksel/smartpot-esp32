@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/esp32_smart_pot_repository.dart';
+import '../../../data/remote_client.dart';
 import '../../../providers/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/pot_text.dart';
@@ -15,7 +16,17 @@ class ConnectionCard extends ConsumerWidget {
     if (repo is! Esp32SmartPotRepository) return const SizedBox.shrink();
     final state = ref.watch(connectionProvider).asData?.value ?? repo.state;
     final theme = Theme.of(context);
+    final remote = repo is PcRepository && repo.remote;
+    final canDisconnect = state.live || (remote && repo.polling && !state.busy);
+    final remoteError = const {
+      PotStatus.remoteOffline,
+      PotStatus.remoteTime,
+      PotStatus.remoteDenied,
+    }.contains(state.status);
     final hasError = switch (state.status) {
+      PotStatus.remoteOffline ||
+      PotStatus.remoteTime ||
+      PotStatus.remoteDenied ||
       PotStatus.connectionFailed ||
       PotStatus.dataError ||
       PotStatus.invalidPacket ||
@@ -38,45 +49,183 @@ class ConnectionCard extends ConsumerWidget {
         : theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Tooltip(
-              message: hasError ? PotText.connection(l10n, state) : label,
-              child: Text(
-                label,
-                style: theme.textTheme.labelLarge?.copyWith(color: color),
+          if (repo is! PcRepository || remote) ...[
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  const ButtonSegment(
+                    value: false,
+                    label: Text('Bluetooth'),
+                    icon: Icon(Icons.bluetooth),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l10n.internetMode),
+                    icon: const Icon(Icons.public),
+                  ),
+                ],
+                selected: {remote},
+                onSelectionChanged: state.busy
+                    ? null
+                    : (value) async {
+                        final invite = value.single
+                            ? await showDialog<RemoteInvite>(
+                                context: context,
+                                builder: (_) => const _InviteDialog(),
+                              )
+                            : null;
+                        if (!context.mounted ||
+                            (value.single && invite == null)) {
+                          return;
+                        }
+                        await repo.disconnect();
+                        if (context.mounted) {
+                          ref.read(remoteModeProvider.notifier).change(invite);
+                        }
+                      },
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(120, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            ),
-            onPressed: state.busy
-                ? null
-                : () => state.live ? repo.disconnect() : repo.connect(),
-            icon: state.busy
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(
-                    state.live ? Icons.link_off_rounded : Icons.link_rounded,
-                    size: 18,
+            if (remote)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.key_rounded, size: 16),
+                  label: Text(l10n.inviteLabel),
+                  onPressed: () async {
+                    final invite = await showDialog<RemoteInvite>(
+                      context: context,
+                      builder: (_) => const _InviteDialog(),
+                    );
+                    if (context.mounted && invite != null) {
+                      ref.read(remoteModeProvider.notifier).change(invite);
+                    }
+                  },
+                ),
+              ),
+          ],
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Tooltip(
+                  message: hasError ? PotText.connection(l10n, state) : label,
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(color: color),
                   ),
-            label: Text(state.live ? l10n.uiDisconnect : l10n.uiConnect),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(120, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: state.busy
+                    ? null
+                    : () => canDisconnect ? repo.disconnect() : repo.connect(),
+                icon: state.busy
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        canDisconnect
+                            ? Icons.link_off_rounded
+                            : Icons.link_rounded,
+                        size: 18,
+                      ),
+                label: Text(canDisconnect ? l10n.uiDisconnect : l10n.uiConnect),
+              ),
+            ],
+          ),
+          if (remoteError)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                PotText.connection(l10n, state),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InviteDialog extends StatefulWidget {
+  const _InviteDialog();
+  @override
+  State<_InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends State<_InviteDialog> {
+  final code = TextEditingController();
+  bool invalid = false;
+  @override
+  void dispose() {
+    code.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    final invite = RemoteInvite.parse(code.text);
+    if (invite == null) {
+      setState(() => invalid = true);
+      return;
+    }
+    Navigator.pop(context, invite);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l.inviteTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l.inviteHelp),
+          const SizedBox(height: 16),
+          TextField(
+            controller: code,
+            autocorrect: false,
+            enableSuggestions: false,
+            obscureText: true,
+            autofocus: true,
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+              labelText: l.inviteLabel,
+              errorMaxLines: 3,
+              errorText: invalid ? l.inviteInvalid : null,
+              border: const OutlineInputBorder(),
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(onPressed: submit, child: Text(l.uiConnect)),
+      ],
     );
   }
 }

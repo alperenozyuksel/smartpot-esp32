@@ -40,6 +40,9 @@ migrate_working_dir/
 /build/
 firmware/**/build/
 *.apk
+*.ipa
+SmartPot-invite.txt
+remote.json
 /coverage/
 
 # Symbolication related

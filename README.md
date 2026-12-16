@@ -1,6 +1,12 @@
 # SmartPot ESP32
 
-A Flutter app that monitors temperature, air humidity, light, and soil moisture using the ESP32's built-in Bluetooth Low Energy connection. Turkish and English are supported. Neither the app nor the firmware includes a simulation mode; no sample readings are shown before a sensor connection is established.
+A Flutter app that monitors temperature, air humidity, light, and soil moisture over Bluetooth Low Energy or an authenticated HTTPS tunnel. Turkish and English are supported. The app displays readings from a real ESP32.
+
+## Connecting over the internet
+
+Install version 1.4.0 or later, select **Internet** / **İnternet** on the home screen, paste the complete private invitation from the owner, and tap **Connect** / **Bağlan**. This invitation grants access to readings and manual watering. Keep it private. The app keeps it in memory until you switch to Bluetooth or close the app process. The owner can [start, rotate or stop remote access](iot/README.md#remote-access).
+
+Leave automatic time enabled. The owner’s PC, Docker, local service and ESP32 must be online. A temporary tunnel can change its address when it reconnects. Ask the owner for a fresh code if the old address stops working.
 
 ## APK installation
 
@@ -8,7 +14,7 @@ Manual watering requires the 1.3.0 app and matching ESP32 firmware. The 1.2.0 re
 
 1. Build the APK below or download a compatible APK from [Releases](https://github.com/alperenozyuksel/smartpot-esp32/releases) and open it on your Android phone.
 2. If prompted by Android, allow the app opening the file to install unknown apps.
-3. Flash the firmware described below onto the ESP32. Enable Bluetooth on your phone.
+3. For local Bluetooth use, flash the firmware described below onto the ESP32. Enable Bluetooth on your phone.
 4. Tap **Connect** and grant Bluetooth/nearby device permissions. Older Android versions may also require location permission and enabled location services.
 5. Choose Turkish, English, or System from the language menu in the top-right corner or from Settings. Your preference is saved.
 

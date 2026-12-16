@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../models/sensor_reading.dart';
 import '../models/watering_event.dart';
 import 'esp32_packet.dart';
+import 'remote_client.dart';
 import 'smart_pot_repository.dart';
 
 part 'pc_repository.dart';
@@ -27,6 +28,9 @@ enum PotStatus {
   connectFirst,
   noReading,
   noPump,
+  remoteDenied,
+  remoteOffline,
+  remoteTime,
 }
 
 class PotException implements Exception {

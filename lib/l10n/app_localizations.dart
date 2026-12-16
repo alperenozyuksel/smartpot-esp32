@@ -95,6 +95,66 @@ abstract class AppLocalizations {
     Locale('tr'),
   ];
 
+  /// No description provided for @internetMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get internetMode;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect over the internet'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation code'**
+  String get inviteLabel;
+
+  /// No description provided for @inviteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code from the pot owner. It grants access to the sensors and pump. It stays in memory only while the app is open.'**
+  String get inviteHelp;
+
+  /// No description provided for @inviteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the entire code starting with SP1 or SP2.'**
+  String get inviteInvalid;
+
+  /// No description provided for @remoteDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid invitation. Enter a new code.'**
+  String get remoteDenied;
+
+  /// No description provided for @remoteOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Server unavailable. Check your internet connection and invitation code.'**
+  String get remoteOffline;
+
+  /// No description provided for @remoteTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable automatic date and time on your phone.'**
+  String get remoteTime;
+
+  /// No description provided for @remoteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Start watering remotely?'**
+  String get remoteConfirm;
+
+  /// No description provided for @remoteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The pump runs for up to 10 seconds. Closing the app will not stop watering. Check that the pot is ready before starting.'**
+  String get remoteWarning;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

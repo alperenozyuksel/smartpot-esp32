@@ -65,6 +65,30 @@ class _ManualPumpBarState extends ConsumerState<ManualPumpBar> {
             onPressed: !enabled || sending
                 ? null
                 : () async {
+                    if (!on && repo is PcRepository && repo.remote) {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(l.remoteConfirm),
+                          content: Text(l.remoteWarning),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(l.cancel),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(l.pumpStart),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (!mounted ||
+                          ok != true ||
+                          ref.read(repositoryProvider) != repo) {
+                        return;
+                      }
+                    }
                     setState(() => sending = true);
                     try {
                       await repo.setPump(!on);

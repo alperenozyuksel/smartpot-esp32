@@ -1,0 +1,9 @@
+services:
+  fallback:
+    build: ./tunnel
+    network_mode: service:gateway
+    depends_on: [gateway]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    restart: unless-stopped

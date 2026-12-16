@@ -10,6 +10,39 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get internetMode => 'Internet';
+
+  @override
+  String get inviteTitle => 'Connect over the internet';
+
+  @override
+  String get inviteLabel => 'Invitation code';
+
+  @override
+  String get inviteHelp =>
+      'Paste the code from the pot owner. It grants access to the sensors and pump. It stays in memory only while the app is open.';
+
+  @override
+  String get inviteInvalid => 'Paste the entire code starting with SP1 or SP2.';
+
+  @override
+  String get remoteDenied => 'Invalid invitation. Enter a new code.';
+
+  @override
+  String get remoteOffline =>
+      'Server unavailable. Check your internet connection and invitation code.';
+
+  @override
+  String get remoteTime => 'Enable automatic date and time on your phone.';
+
+  @override
+  String get remoteConfirm => 'Start watering remotely?';
+
+  @override
+  String get remoteWarning =>
+      'The pump runs for up to 10 seconds. Closing the app will not stop watering. Check that the pot is ready before starting.';
+
+  @override
   String get appTitle => 'Smart Pot';
 
   @override

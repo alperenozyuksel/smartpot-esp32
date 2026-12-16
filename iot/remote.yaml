@@ -1,0 +1,26 @@
+name: smartpot-remote
+services:
+  gateway:
+    image: node:24-alpine
+    user: "1000:1000"
+    command: ["node","/app/remote.mjs"]
+    volumes:
+      - ./remote.mjs:/app/remote.mjs:ro
+      - ${SMARTPOT_PRIVATE:?Set SMARTPOT_PRIVATE}/remote.json:/run/private/remote.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [kind]
+  tunnel:
+    image: cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    network_mode: service:gateway
+    command: ["tunnel","--no-autoupdate","--url","http://127.0.0.1:9080"]
+    depends_on: [gateway]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    restart: unless-stopped
+networks:
+  kind:
+    external: true

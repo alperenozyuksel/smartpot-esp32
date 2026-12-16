@@ -26,5 +26,8 @@ class PotText {
     PotStatus.connectFirst => l.bleConnectFirst,
     PotStatus.noReading => l.bleNoReading,
     PotStatus.noPump => l.bleNoPump,
+    PotStatus.remoteDenied => l.remoteDenied,
+    PotStatus.remoteOffline => l.remoteOffline,
+    PotStatus.remoteTime => l.remoteTime,
   };
 }

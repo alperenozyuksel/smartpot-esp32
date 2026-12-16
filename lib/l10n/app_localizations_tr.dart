@@ -10,6 +10,40 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get internetMode => 'İnternet';
+
+  @override
+  String get inviteTitle => 'İnternetten bağlan';
+
+  @override
+  String get inviteLabel => 'Davet kodu';
+
+  @override
+  String get inviteHelp =>
+      'Saksı sahibinin gönderdiği kodu yapıştır. Bu kod sensörlere ve pompaya erişim verir. Yalnızca uygulama açıkken saklanır.';
+
+  @override
+  String get inviteInvalid =>
+      'SP1 veya SP2 ile başlayan kodun tamamını yapıştır.';
+
+  @override
+  String get remoteDenied => 'Davet kodu geçersiz. Yeni kodu gir.';
+
+  @override
+  String get remoteOffline =>
+      'Sunucuya ulaşılamıyor. İnterneti ve güncel davet kodunu kontrol et.';
+
+  @override
+  String get remoteTime => 'Telefonun otomatik tarih ve saat ayarını aç.';
+
+  @override
+  String get remoteConfirm => 'Uzaktan sulama başlatılsın mı?';
+
+  @override
+  String get remoteWarning =>
+      'Pompa en fazla 10 saniye çalışır. Uygulamayı kapatmak sulamayı durdurmaz. Başlatmadan önce saksının sulamaya hazır olduğunu doğrula.';
+
+  @override
   String get appTitle => 'Akıllı Saksı';
 
   @override

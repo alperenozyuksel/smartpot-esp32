@@ -104,8 +104,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test iot/server.test.mjs
-      - run: python3 -m py_compile iot/pc.py
+      - run: node --test iot/server.test.mjs iot/remote.test.mjs
+      - run: python3 -m py_compile iot/pc.py iot/remote.py
       - run: docker build -t smartpot:local iot
       - uses: helm/kind-action@v1
         with:

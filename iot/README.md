@@ -44,6 +44,21 @@ Open [SmartPot on this PC](http://127.0.0.1:8767/). Keep the bridge running and 
 
 **Water** and **Stop** use the next authenticated ESP32 upload to deliver a single command. A pending command expires after 3.5 seconds. A reboot or a pump state change invalidates pending starts. The app waits for the reported output and disables control for readings older than six seconds. Delivery and acknowledgement can take several seconds. Closing the tab or losing Wi-Fi does not stop an active pump. Press BOOT for a local stop. Firmware limits each run to 10 seconds. Keep the pump in view while testing.
 
+## Remote access
+
+Requires the running SmartPot kind cluster above, Docker Compose and Python 3.11+. Use the existing private directory containing the provisioned device token. The bridge reads the controller credential from a separate local file. The ESP32 keeps using the local service. No firmware change is needed after 1.3.0.
+
+```powershell
+python iot/remote.py "$private/iot-secrets" start
+python iot/remote.py "$private/iot-secrets" invite
+python iot/remote.py "$private/iot-secrets" rotate
+python iot/remote.py "$private/iot-secrets" stop
+```
+
+Run one action at a time. The default tunnel is [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). To switch to the optional [localhost.run HTTPS tunnel](https://localhost.run/docs/http-tunnels/), add `--fallback` to start, invite and rotate. The SSH host key is pinned in `iot/tunnel/known_hosts`. The gateway binds only to the shared container loopback interface. No public host port is required.
+
+Share **only** the contents of `SmartPot-invite.txt` privately. Anyone with the current code can view sensors and operate the pump. The address may change on restart. Use `invite` to retrieve the current code, `rotate` to replace the shared key for everyone, or `stop` to take the gateway down. Keep all key files out of Git. The tunnel provider terminates HTTPS and can see measurements. Requests and replies use HMAC-SHA256, a nonce and a time window. Keep clocks synchronized. Starts require a current session and are limited to one per 12 seconds. Check fresh telemetry and supervise watering. A lost connection cannot cancel an active run. BOOT and the firmware's ten-second cutoff remain active.
+
 ## CI and delivery
 
 Push to main or open a pull request for Flutter checks, a test APK, firmware tests and binaries, API tests and a disposable Kubernetes rollout. Artifact APKs use a runner development key and may not upgrade an existing install. A matching `vX.Y.Z` tag publishes the tested service version to GHCR after all jobs succeed. No runner receives access to the local cluster. To update the local image, rebuild and load it as above, then run `kubectl -n smartpot rollout restart deployment/smartpot`. No action flashes a physical device.

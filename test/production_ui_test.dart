@@ -26,6 +26,25 @@ void main() {
         find.text(language == 'tr' ? 'Bağlan' : 'Connect'),
         findsOneWidget,
       );
+      final internet = language == 'tr' ? 'İnternet' : 'Internet';
+      expect(find.text('Bluetooth'), findsOneWidget);
+      await tester.tap(find.text(internet));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(language == 'tr' ? 'Davet kodu' : 'Invitation code'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField), 'bad-code');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(language == 'tr' ? 'Bağlan' : 'Connect'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('SP1'), findsOneWidget);
+      await tester.tap(find.text(language == 'tr' ? 'Vazgeç' : 'Cancel'));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining(
           language == 'tr'

@@ -8,6 +8,7 @@ import '../core/alert_text.dart';
 import '../core/formatters.dart';
 import '../core/plant_profile.dart';
 import '../data/esp32_smart_pot_repository.dart';
+import '../data/remote_client.dart';
 import '../data/smart_pot_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_alert.dart';
@@ -21,12 +22,27 @@ export 'settings.dart';
 // -----------------------------------------------------------------------------
 // Data
 
-/// Phone builds use BLE. A dedicated local web build uses the PC bridge.
+class RemoteMode extends Notifier<RemoteInvite?> {
+  @override
+  RemoteInvite? build() => null;
+  void change(RemoteInvite? invite) => state = invite;
+}
+
+final remoteModeProvider = NotifierProvider<RemoteMode, RemoteInvite?>(
+  RemoteMode.new,
+);
+
+/// Phone builds default to BLE. Invitations live only in the active app.
 final repositoryProvider = Provider<SmartPotRepository>((ref) {
   const local = kIsWeb && bool.fromEnvironment('SMARTPOT_PC');
-  final repo = local ? PcRepository() : Esp32SmartPotRepository();
+  final invite = ref.watch(remoteModeProvider);
+  final repo = local
+      ? PcRepository()
+      : invite != null
+      ? PcRepository.remote(invite)
+      : Esp32SmartPotRepository();
   ref.onDispose(repo.dispose);
-  if (local) repo.connect();
+  if (local || invite != null) repo.connect();
   ref.listen<AppSettings>(
     settingsProvider,
     (_, s) => repo.configureAutoWatering(
@@ -47,7 +63,9 @@ final connectionProvider = StreamProvider<PotConnection>((ref) {
 
 final pumpProvider = StreamProvider<bool?>((ref) {
   final repo = ref.watch(repositoryProvider);
-  return repo is Esp32SmartPotRepository ? repo.watchPump() : Stream.value(null);
+  return repo is Esp32SmartPotRepository
+      ? repo.watchPump()
+      : Stream.value(null);
 });
 
 final supportsWateringProvider = Provider<bool>(
