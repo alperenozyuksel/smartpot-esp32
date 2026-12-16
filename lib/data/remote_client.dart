@@ -11,6 +11,12 @@ final class RemoteInvite {
   final String _key;
 
   static RemoteInvite? parse(String input) {
+    final cloud = RegExp(
+      r'^SP3\.([a-z0-9-]{1,63}\.[a-z0-9-]{1,63})\.([a-f0-9]{64})$',
+    ).firstMatch(input.trim());
+    if (cloud != null) {
+      return RemoteInvite._(Uri.https('${cloud[1]}.workers.dev'), cloud[2]!);
+    }
     final match = RegExp(
       r'^SP([12])\.([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\.([0-9a-f]{64})$',
     ).firstMatch(input.trim());

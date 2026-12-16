@@ -10,6 +10,10 @@ class PcRepository extends Esp32SmartPotRepository {
     : _client = RemoteClient(invite),
       _base = invite.origin;
   bool get remote => _client is RemoteClient;
+  bool get cloud => remote && _base.host.endsWith('.workers.dev');
+  @override
+  Duration get staleAfter =>
+      cloud ? const Duration(seconds: 14) : super.staleAfter;
   bool get polling => _poll != null;
 
   final http.Client _client;
@@ -72,7 +76,13 @@ class PcRepository extends Esp32SmartPotRepository {
       _status(const PotConnection(PotStatus.connecting, busy: true));
     }
     _poll ??= Timer.periodic(
-      Duration(milliseconds: remote ? 1500 : 500),
+      Duration(
+        milliseconds: cloud
+            ? 3500
+            : remote
+            ? 1500
+            : 500,
+      ),
       (_) => _fetch(),
     );
     await _fetch();
@@ -103,7 +113,7 @@ class PcRepository extends Esp32SmartPotRepository {
       if (_running != on) {
         await _pump.stream
             .firstWhere((v) => v == on)
-            .timeout(const Duration(seconds: 7));
+            .timeout(Duration(seconds: cloud ? 12 : 7));
       }
       if (epoch != _epoch || _running != on) {
         throw const PotException(PotStatus.dataError);

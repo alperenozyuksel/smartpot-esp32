@@ -6,13 +6,14 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/providers.dart';
 import '../../core/pot_text.dart';
 import '../home/widgets/connection_card.dart';
+import 'wifi_setup_tile.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static const appVersion = String.fromEnvironment(
     'FLUTTER_BUILD_NAME',
-    defaultValue: '1.4.0',
+    defaultValue: '1.5.0',
   );
 
   @override
@@ -135,6 +136,7 @@ class SettingsScreen extends ConsumerWidget {
           _Section(
             title: l10n.deviceSection,
             children: [
+              const WifiSetupTile(),
               ListTile(
                 leading: const Icon(Icons.yard_outlined),
                 title: Text(l10n.deviceName),

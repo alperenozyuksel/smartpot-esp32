@@ -5,6 +5,7 @@
 #include <Preferences.h>
 #include <time.h>
 #include <esp_random.h>
+#include "PortableWifi.h"
 
 // Provision locally over USB. Keep Wi-Fi credentials and device keys out of builds.
 namespace telemetry {
@@ -12,6 +13,7 @@ struct Config {
   char ssid[33], password[65], endpoint[192], token[65], ca[1800];
 };
 static Config config{};
+static portable::Credentials active{};
 static QueueHandle_t queue = nullptr;
 static std::atomic<uint32_t> pumpRevision{0};
 struct Sample { uint8_t bytes[21]; uint32_t revision; };
@@ -43,29 +45,72 @@ inline bool provision(char* line, Preferences& prefs) {
   return prefs.putBytes("iot1",&next,sizeof(next)) == sizeof(next);
 }
 
+inline void joinNetwork(const portable::Credentials& network) {
+  WiFi.disconnect(false,false);
+  vTaskDelay(pdMS_TO_TICKS(250));
+  if(network.ssid[0]) WiFi.begin(network.ssid,network.password);
+}
+
+inline void checkSetup(){
+  portable::Envelope job{};
+  if(!portable::jobs || xQueueReceive(portable::jobs,&job,0)!=pdTRUE) return;
+  portable::Credentials trial{};
+  if(!portable::decrypt(job,trial)){portable::state=portable::Rejected;return;}
+  joinNetwork(trial);
+  uint32_t started=millis();
+  while(millis()-started<18000 && (WiFi.status()!=WL_CONNECTED || WiFi.SSID()!=trial.ssid)) {
+    vTaskDelay(pdMS_TO_TICKS(250));
+  }
+  bool ok=false;
+  if(WiFi.status()==WL_CONNECTED && WiFi.SSID()==trial.ssid){
+    Preferences settings;
+    if(settings.begin("smartpot",false)){
+      ok=settings.putBytes("travel_v1",&trial,sizeof(trial))==sizeof(trial);
+      settings.end();
+    }
+    if(ok) active=trial;
+    portable::state=ok ? portable::Saved : portable::StorageError;
+  } else portable::state=portable::Failed;
+  if(!ok) joinNetwork(active);
+  explicit_bzero(&trial,sizeof(trial));
+}
+
 inline void worker(void*) {
   const String session = String(esp_random(), HEX) + "-" + String(esp_random(), HEX);
   const char* keys[] = {"X-SmartPot-Pump"};
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(config.ssid, config.password);
+  if(active.ssid[0]) WiFi.begin(active.ssid,active.password);
   configTime(0, 0, "pool.ntp.org", "time.google.com");
   Sample sample;
+  uint32_t lastRetry=millis(), lastUpload=0;
+  bool home=false;
   for (;;) {
+    checkSetup();
     if (WiFi.status() != WL_CONNECTED) {
-      vTaskDelay(pdMS_TO_TICKS(15000));
-      if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();
+      if(millis()-lastRetry>=18000 && active.ssid[0]) {
+        lastRetry=millis();
+        if(portable::enabled && config.ssid[0] && strcmp(active.ssid,config.ssid)!=0) {
+          home=!home;
+          if(home) WiFi.begin(config.ssid,config.password);
+          else joinNetwork(active);
+        } else WiFi.reconnect();
+      }
+      vTaskDelay(pdMS_TO_TICKS(250));
       continue;
     }
     if (time(nullptr) < 1700000000) {
       vTaskDelay(pdMS_TO_TICKS(2000));
       continue;
     }
-    if (xQueueReceive(queue, &sample, portMAX_DELAY) != pdTRUE) continue;
+    if (xQueueReceive(queue, &sample, pdMS_TO_TICKS(300)) != pdTRUE) continue;
+    if(portable::enabled && lastUpload && millis()-lastUpload<3500) continue;
+    lastUpload=millis();
     {
       NetworkClientSecure client;
-      client.setCACert(config.ca);
+      if(portable::enabled) client.useBuiltinCACertBundle();
+      else client.setCACert(config.ca);
       HTTPClient http;
       http.setConnectTimeout(4000);
       http.setTimeout(4000);
@@ -108,8 +153,19 @@ inline void worker(void*) {
 inline void begin(Preferences& prefs) {
   if (prefs.getBytesLength("iot1") != sizeof(config) ||
       prefs.getBytes("iot1",&config,sizeof(config)) != sizeof(config)) {
-    Serial.println("IoT: waiting for USB provisioning");
-    return;
+    config={};
+    if(!portable::enabled){
+      Serial.println("IoT: waiting for USB provisioning");
+      return;
+    }
+  }
+  strlcpy(active.ssid,config.ssid,sizeof(active.ssid));
+  strlcpy(active.password,config.password,sizeof(active.password));
+  if(portable::enabled){
+    snprintf(config.endpoint,sizeof(config.endpoint),"https://%s/v1/readings",portable::cloud.host);
+    strlcpy(config.token,portable::cloud.token,sizeof(config.token));
+    if(prefs.getBytesLength("travel_v1")==sizeof(active)) prefs.getBytes("travel_v1",&active,sizeof(active));
+    Serial.println("SmartPot Cloud enabled");
   }
   queue = xQueueCreate(1,sizeof(Sample));
   if (queue && xTaskCreate(worker,"telemetry",8192,nullptr,1,nullptr)!=pdPASS) {

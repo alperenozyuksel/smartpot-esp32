@@ -10,6 +10,7 @@ import '../models/watering_event.dart';
 import 'esp32_packet.dart';
 import 'remote_client.dart';
 import 'smart_pot_repository.dart';
+import 'wifi_setup.dart';
 
 part 'pc_repository.dart';
 
@@ -63,6 +64,46 @@ class Esp32SmartPotRepository implements SmartPotRepository {
   BluetoothDevice? _device;
   BluetoothCharacteristic? _characteristic;
   BluetoothCharacteristic? _pumpCommand;
+  BluetoothCharacteristic? _wifi;
+  bool _configuring = false;
+  Duration get staleAfter => const Duration(seconds: 8);
+
+  Future<WifiResult> configureNetwork(
+    String owner,
+    String ssid,
+    String password,
+  ) async {
+    final characteristic = _wifi;
+    final epoch = _epoch;
+    if (characteristic == null || !state.live || _configuring) {
+      return WifiResult.unavailable;
+    }
+    _configuring = true;
+    try {
+      return await WifiSetup.send(
+        owner,
+        ssid,
+        password,
+        read: () async {
+          if (epoch != _epoch || _wifi != characteristic) {
+            throw StateError('Disconnected');
+          }
+          return characteristic.read(timeout: 12);
+        },
+        write: (bytes) async {
+          if (epoch != _epoch || _wifi != characteristic) {
+            throw StateError('Disconnected');
+          }
+          await characteristic.write(bytes, timeout: 10);
+        },
+      );
+    } catch (_) {
+      return WifiResult.error;
+    } finally {
+      _configuring = false;
+    }
+  }
+
   StreamSubscription<List<int>>? _pumpSubscription;
   final _pump = StreamController<bool?>.broadcast();
   bool? _running;
@@ -168,7 +209,7 @@ class Esp32SmartPotRepository implements SmartPotRepository {
         ),
       );
       _watchdog?.cancel();
-      _watchdog = Timer(const Duration(seconds: 8), () {
+      _watchdog = Timer(staleAfter, () {
         _status(const PotConnection(PotStatus.stale));
       });
     } on FormatException catch (e) {
@@ -244,10 +285,19 @@ class Esp32SmartPotRepository implements SmartPotRepository {
       );
       if (_disposed || epoch != _epoch) return;
       _characteristic = characteristic;
+      _wifi = service.characteristics
+          .where(
+            (c) =>
+                c.uuid == Guid(Esp32Packet.wifiUuid) &&
+                c.properties.read &&
+                c.properties.write,
+          )
+          .firstOrNull;
       _connection = device.connectionState.listen((s) {
         if (s == BluetoothConnectionState.disconnected) {
           _watchdog?.cancel();
           _characteristic = null;
+          _wifi = null;
           _pumpCommand = null;
           _setPumpState(null);
           _status(const PotConnection(PotStatus.connectionLost));
@@ -307,6 +357,7 @@ class Esp32SmartPotRepository implements SmartPotRepository {
     final pumpSubscription = _pumpSubscription;
     _pumpSubscription = null;
     _pumpCommand = null;
+    _wifi = null;
     _setPumpState(null);
     final notifications = _notifications;
     final connection = _connection;

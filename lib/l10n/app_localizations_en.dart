@@ -23,7 +23,55 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paste the code from the pot owner. It grants access to the sensors and pump. It stays in memory only while the app is open.';
 
   @override
-  String get inviteInvalid => 'Paste the entire code starting with SP1 or SP2.';
+  String get wifiSetup => 'Wi-Fi setup';
+
+  @override
+  String get wifiNeedBle => 'Connect to the ESP32 via Bluetooth first.';
+
+  @override
+  String get wifiHelp =>
+      'Send the 2.4 GHz network details to the nearby pot. The password stays between this phone and the ESP32.';
+
+  @override
+  String get wifiOwner => 'Owner code (SPW1)';
+
+  @override
+  String get wifiSsid => 'Network name (SSID)';
+
+  @override
+  String get wifiPassword => 'Wi-Fi password';
+
+  @override
+  String get wifiJoin => 'Connect to Wi-Fi';
+
+  @override
+  String get wifiTrying => 'Testing Wi-Fi…';
+
+  @override
+  String get wifiSaved =>
+      'Wi-Fi connected and saved. Switch to Internet to check cloud readings.';
+
+  @override
+  String get wifiRejected => 'Check the owner code and try again.';
+
+  @override
+  String get wifiFailed =>
+      'Could not join the new network. Previous settings were kept.';
+
+  @override
+  String get wifiUnavailable =>
+      'Connect via Bluetooth with firmware 1.5 and complete USB setup first.';
+
+  @override
+  String get wifiError =>
+      'No confirmation from the pot. Check Bluetooth and try again.';
+
+  @override
+  String get wifiInvalid =>
+      'Use the SPW1 code, a network name of 1–32 bytes and a password of 8–63 bytes.';
+
+  @override
+  String get inviteInvalid => 'Paste the full SP1, SP2 or SP3 code.';
 
   @override
   String get remoteDenied => 'Invalid invitation. Enter a new code.';

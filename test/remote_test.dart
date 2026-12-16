@@ -16,6 +16,10 @@ void main() {
   test('invites allow only supported HTTPS origins', () {
     expect(invite.origin.host, 'example123.app.lhr.life');
     expect(
+      RemoteInvite.parse('SP3.my-pot.my-account.$key')!.origin.origin,
+      'https://my-pot.my-account.workers.dev',
+    );
+    expect(
       RemoteInvite.parse(' SP1.my-pot.$key ')!.origin.host,
       'my-pot.trycloudflare.com',
     );
@@ -25,6 +29,8 @@ void main() {
       'SP2.foo@bar.$key',
       'http://test/',
       'SP3.example.$key',
+      'SP3.example.account.com.$key',
+      'SP3.example.account@other.$key',
     ]) {
       expect(RemoteInvite.parse(bad), isNull);
     }

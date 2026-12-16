@@ -114,13 +114,16 @@ void handleSerial() {
       continue;
     }
     serialCommand[commandLength] = 0;
-    if (!commandOverflow && !strncmp(serialCommand,"IOT1 ",5)) {
-      const bool saved = telemetry::provision(serialCommand+5,calibration);
+    if (!commandOverflow && (!strncmp(serialCommand,"IOT1 ",5) || !strncmp(serialCommand,"CLOUD1 ",7))) {
+      const bool cloud = serialCommand[0]=='C';
+      const bool saved = cloud ? portable::provision(serialCommand+7,calibration) :
+                                telemetry::provision(serialCommand+5,calibration);
       explicit_bzero(serialCommand,commandCapacity);
       free(serialCommand);
       serialCommand = nullptr;
       commandLength = 0;
-      Serial.println(saved ? "IOT1 saved; reboot to apply" : "IOT1 rejected");
+      Serial.print(cloud ? "CLOUD1" : "IOT1");
+      Serial.println(saved ? " saved; reboot to apply" : " rejected");
       continue;
     }
     int dry, wet;
@@ -301,6 +304,8 @@ void setup() {
   server->setCallbacks(&serverCallbacks,false);
   server->advertiseOnDisconnect(true);
   NimBLEService* service = server->createService(SERVICE_UUID);
+  portable::init(calibration);
+  portable::install(service);
   readingCharacteristic = service->createCharacteristic(READING_UUID,
     NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY, 20);
   NimBLECharacteristic* command = service->createCharacteristic(PUMP_COMMAND_UUID,

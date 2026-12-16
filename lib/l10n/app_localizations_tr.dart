@@ -23,8 +23,55 @@ class AppLocalizationsTr extends AppLocalizations {
       'Saksı sahibinin gönderdiği kodu yapıştır. Bu kod sensörlere ve pompaya erişim verir. Yalnızca uygulama açıkken saklanır.';
 
   @override
+  String get wifiSetup => 'Wi-Fi kurulumu';
+
+  @override
+  String get wifiNeedBle => 'Önce Bluetooth üzerinden ESP32’ye bağlan.';
+
+  @override
+  String get wifiHelp =>
+      '2,4 GHz ağ bilgilerini yakındaki saksıya gönder. Parola yalnızca telefon ile ESP32 arasında kalır.';
+
+  @override
+  String get wifiOwner => 'Sahip kodu (SPW1)';
+
+  @override
+  String get wifiSsid => 'Ağ adı (SSID)';
+
+  @override
+  String get wifiPassword => 'Wi-Fi parolası';
+
+  @override
+  String get wifiJoin => 'Wi-Fi’ye bağlan';
+
+  @override
+  String get wifiTrying => 'Wi-Fi deneniyor…';
+
+  @override
+  String get wifiSaved =>
+      'Wi-Fi bağlandı ve kaydedildi. Bulut ölçümleri için İnternet’e geç.';
+
+  @override
+  String get wifiRejected => 'Sahip kodunu kontrol edip yeniden dene.';
+
+  @override
+  String get wifiFailed => 'Yeni ağa bağlanılamadı. Önceki ayarlar korundu.';
+
+  @override
+  String get wifiUnavailable =>
+      'Önce 1.5 kart yazılımını ve USB kurulumunu tamamlayıp Bluetooth ile bağlan.';
+
+  @override
+  String get wifiError =>
+      'Saksıdan onay alınamadı. Bluetooth bağlantısını kontrol edip yeniden dene.';
+
+  @override
+  String get wifiInvalid =>
+      'SPW1 kodunu, 1–32 baytlık ağ adını ve 8–63 baytlık parolayı gir.';
+
+  @override
   String get inviteInvalid =>
-      'SP1 veya SP2 ile başlayan kodun tamamını yapıştır.';
+      'SP1, SP2 veya SP3 ile başlayan kodun tamamını yapıştır.';
 
   @override
   String get remoteDenied => 'Davet kodu geçersiz. Yeni kodu gir.';

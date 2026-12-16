@@ -1,12 +1,14 @@
 # SmartPot ESP32
 
-A Flutter app that monitors temperature, air humidity, light, and soil moisture over Bluetooth Low Energy or an authenticated HTTPS tunnel. Turkish and English are supported. The app displays readings from a real ESP32.
+A Flutter app that monitors temperature, air humidity, light and soil moisture from a real ESP32 over Bluetooth Low Energy or HTTPS. The interface supports Turkish and English.
 
 ## Connecting over the internet
 
-Install version 1.4.0 or later, select **Internet** / **İnternet** on the home screen, paste the complete private invitation from the owner, and tap **Connect** / **Bağlan**. This invitation grants access to readings and manual watering. Keep it private. The app keeps it in memory until you switch to Bluetooth or close the app process. The owner can [start, rotate or stop remote access](iot/README.md#remote-access).
+With **1.5.0**, the ESP32 can connect directly to a [Cloudflare Worker](iot/cloud/README.md) while your computer is off. After one-time USB setup, select **Bluetooth**, connect nearby, then open **Settings → Wi-Fi setup**. Enter your private SPW1 owner code and the 2.4 GHz network details. Wait for confirmation before leaving Bluetooth range.
 
-Leave automatic time enabled. The owner’s PC, Docker, local service and ESP32 must be online. A temporary tunnel can change its address when it reconnects. Ask the owner for a fresh code if the old address stops working.
+For remote use, select **Internet** / **İnternet**, paste the SP3 invitation and tap **Connect** / **Bağlan**. Enable automatic time. Anyone with this invitation can view readings and **operate the pump**. Share it privately with trusted people only. Keep the SPW1 owner code to yourself. The app keeps the invitation in memory until you switch to Bluetooth or close the app process.
+
+Earlier SP1 and SP2 invitations still work with the [temporary tunnel](iot/README.md#remote-access). This mode requires the PC, Docker and local service to stay online.
 
 ## APK installation
 

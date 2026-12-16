@@ -119,10 +119,94 @@ abstract class AppLocalizations {
   /// **'Paste the code from the pot owner. It grants access to the sensors and pump. It stays in memory only while the app is open.'**
   String get inviteHelp;
 
+  /// No description provided for @wifiSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi setup'**
+  String get wifiSetup;
+
+  /// No description provided for @wifiNeedBle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the ESP32 via Bluetooth first.'**
+  String get wifiNeedBle;
+
+  /// No description provided for @wifiHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the 2.4 GHz network details to the nearby pot. The password stays between this phone and the ESP32.'**
+  String get wifiHelp;
+
+  /// No description provided for @wifiOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner code (SPW1)'**
+  String get wifiOwner;
+
+  /// No description provided for @wifiSsid.
+  ///
+  /// In en, this message translates to:
+  /// **'Network name (SSID)'**
+  String get wifiSsid;
+
+  /// No description provided for @wifiPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi password'**
+  String get wifiPassword;
+
+  /// No description provided for @wifiJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to Wi-Fi'**
+  String get wifiJoin;
+
+  /// No description provided for @wifiTrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing Wi-Fi…'**
+  String get wifiTrying;
+
+  /// No description provided for @wifiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi connected and saved. Switch to Internet to check cloud readings.'**
+  String get wifiSaved;
+
+  /// No description provided for @wifiRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the owner code and try again.'**
+  String get wifiRejected;
+
+  /// No description provided for @wifiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not join the new network. Previous settings were kept.'**
+  String get wifiFailed;
+
+  /// No description provided for @wifiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect via Bluetooth with firmware 1.5 and complete USB setup first.'**
+  String get wifiUnavailable;
+
+  /// No description provided for @wifiError.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmation from the pot. Check Bluetooth and try again.'**
+  String get wifiError;
+
+  /// No description provided for @wifiInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the SPW1 code, a network name of 1–32 bytes and a password of 8–63 bytes.'**
+  String get wifiInvalid;
+
   /// No description provided for @inviteInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Paste the entire code starting with SP1 or SP2.'**
+  /// **'Paste the full SP1, SP2 or SP3 code.'**
   String get inviteInvalid;
 
   /// No description provided for @remoteDenied.

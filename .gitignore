@@ -43,6 +43,10 @@ firmware/**/build/
 *.ipa
 SmartPot-invite.txt
 remote.json
+.wrangler/
+/iot/cloud/work/
+WiFi-owner.txt
+secrets.json
 /coverage/
 
 # Symbolication related
