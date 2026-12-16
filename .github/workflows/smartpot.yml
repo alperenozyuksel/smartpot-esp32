@@ -85,7 +85,7 @@ jobs:
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@4.0.0
-          arduino-cli lib install --no-deps 'Adafruit BusIO@1.17.4' 'Adafruit VEML7700 Library@2.1.6' 'Adafruit Unified Sensor@1.1.15' 'DHT sensor library@1.4.7' 'BH1750@1.3.0'
+          arduino-cli lib install --no-deps 'Adafruit BusIO@1.17.4' 'Adafruit VEML7700 Library@2.1.6' 'Adafruit Unified Sensor@1.1.15' 'DHT sensor library@1.4.7' 'BH1750@1.3.0' 'NimBLE-Arduino@2.6.0'
       - name: Compile NodeMCU-32S
         run: |
           arduino-cli compile --fqbn esp32:esp32:nodemcu-32s --build-property build.partitions=huge_app --build-property upload.maximum_size=3145728 --output-dir "$RUNNER_TEMP/firmware" firmware/smartpot_ble

@@ -2,7 +2,7 @@
 #include <BH1750.h>
 #include <Adafruit_VEML7700.h>
 #include <DHT.h>
-#include <BLE.h> // Espressif Arduino ESP32 core 4.0.0
+#include <NimBLEDevice.h>
 #include <math.h>
 #include <Preferences.h>
 #include "SoilSignal.h"
@@ -18,14 +18,16 @@ constexpr int MOTOR_PIN = 26; // DRV8833 AIN1, AIN2 tied to GND
 constexpr int BUTTON_PIN = 0;
 std::atomic<PumpControl::Command> pumpCommand{PumpControl::None};
 std::atomic<bool> pumpOn{false};
-BLECharacteristic pumpStatus;
+NimBLECharacteristic* pumpStatus = nullptr;
 const char* PUMP_COMMAND_UUID = "7c6a1002-8e1f-4b4d-9c2a-6d8e9f001001";
 const char* PUMP_STATUS_UUID = "7c6a1003-8e1f-4b4d-9c2a-6d8e9f001001";
 int dryValue = 3000;
 int wetValue = 1200;
 SoilSignal soilSignal;
 Preferences calibration;
-char serialCommand[4608];
+// Only reserve the provisioning buffer while a USB command is being received.
+static char* serialCommand = nullptr;
+constexpr size_t commandCapacity = 4608;
 size_t commandLength = 0;
 bool commandOverflow = false;
 
@@ -36,10 +38,30 @@ BH1750 lightMeter;
 bool usingVeml = false;
 Adafruit_VEML7700 veml;
 bool vemlStarted = false;
-BLECharacteristic readingCharacteristic;
+NimBLECharacteristic* readingCharacteristic = nullptr;
 bool lightReady = false;
 std::atomic<bool> connected{false};
-volatile bool restartAdvertising = false;
+class ServerCallbacks : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer*, NimBLEConnInfo&) override { connected = true; }
+  void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override {
+    connected = false;
+    pumpCommand.store(PumpControl::Stop);
+  }
+};
+class PumpCallbacks : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic* c, NimBLEConnInfo& info) override {
+    if (!info.isEncrypted()) return;
+    auto data = c->getValue();
+    if (data.size()!=1) return;
+    if (data[0] == 0) pumpCommand.store(PumpControl::Stop);
+    if (data[0] == 1 && connected && !pumpOn.load()) {
+      auto expected = PumpControl::None;
+      pumpCommand.compare_exchange_strong(expected, PumpControl::Start);
+    }
+  }
+};
+ServerCallbacks serverCallbacks;
+PumpCallbacks pumpCallbacks;
 uint16_t sequenceNumber = 0;
 uint32_t lastSample = 0;
 uint32_t lastLightAttempt = 0;
@@ -66,23 +88,36 @@ void publishPump(bool force = false) {
   if (previous != on) Serial.printf("PUMP GPIO26=%d\n", int(on));
   previous = on;
   uint8_t state = on ? 1 : 0;
-  pumpStatus.setValue(&state, 1);
-  if (connected && pumpStatus.getSubscribedCount()) pumpStatus.notify();
+  pumpStatus->setValue(&state, 1);
+  if (connected) pumpStatus->notify();
 }
 
 void handleSerial() {
   while (Serial.available()) {
     const char c = Serial.read();
     if (c == '\r') continue;
+    if (!serialCommand && !commandOverflow) {
+      serialCommand = static_cast<char*>(malloc(commandCapacity));
+      if (!serialCommand) commandOverflow = true;
+    }
+    if (!serialCommand) {
+      if (c == '\n') {
+        Serial.println("USB buffer unavailable");
+        commandOverflow = false;
+      }
+      continue;
+    }
     if (c != '\n') {
-      if (commandLength < sizeof(serialCommand) - 1) serialCommand[commandLength++] = c;
+      if (commandLength < commandCapacity - 1) serialCommand[commandLength++] = c;
       else commandOverflow = true;
       continue;
     }
     serialCommand[commandLength] = 0;
     if (!commandOverflow && !strncmp(serialCommand,"IOT1 ",5)) {
       const bool saved = telemetry::provision(serialCommand+5,calibration);
-      memset(serialCommand,0,sizeof(serialCommand));
+      explicit_bzero(serialCommand,commandCapacity);
+      free(serialCommand);
+      serialCommand = nullptr;
       commandLength = 0;
       Serial.println(saved ? "IOT1 saved; reboot to apply" : "IOT1 rejected");
       continue;
@@ -100,6 +135,9 @@ void handleSerial() {
     } else if (commandLength > 0) {
       Serial.println("Use SOILCAL <dryADC> <wetADC>; 200<=wet<dry<=3900, gap>=100");
     }
+    explicit_bzero(serialCommand,commandCapacity);
+    free(serialCommand);
+    serialCommand = nullptr;
     commandLength = 0;
     commandOverflow = false;
   }
@@ -225,8 +263,8 @@ void sampleAndPublish() {
   put16(packet + 16, flags & 4 ? lroundf(soil * 100) : 0);
   put16(packet + 18, soilRaw);
   telemetry::send(packet, pumpOn.load());
-  readingCharacteristic.setValue(packet, sizeof(packet));
-  if (connected && readingCharacteristic.getSubscribedCount() > 0) readingCharacteristic.notify();
+  readingCharacteristic->setValue(packet, sizeof(packet));
+  if (connected) readingCharacteristic->notify();
   Serial.printf("#%u flags=%u T=%.2f C H=%.2f %% L=%.1f lx Soil=%.2f %% ADC=%d\n",
     sequenceNumber, flags, temperature, humidity, lux, soil, soilRaw);
 }
@@ -235,7 +273,7 @@ void setup() {
   pinMode(MOTOR_PIN, OUTPUT);
   digitalWrite(MOTOR_PIN, LOW);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
-  Serial.setRxBufferSize(5120);
+  Serial.setRxBufferSize(1024);
   Serial.begin(115200);
   if (xTaskCreate(pumpTask, "pump", 3072, nullptr, 2, nullptr) != pdPASS) {
     Serial.println("Pump task failed; output disabled");
@@ -253,54 +291,39 @@ void setup() {
   Serial.printf("SmartPot DHT=4 SOIL=34 SDA/SCL=21/22 PUMP=26 BOOT=0; soil calibration %d/%d\n", dryValue, wetValue);
   delay(500);
   initializeLight();
-  if (!BLE.begin("SmartPot-ESP32")) {
+  if (!NimBLEDevice::init("SmartPot-ESP32")) {
     Serial.println("BLE init failed");
     while (true) delay(1000);
   }
-  BLESecurity security = BLE.getSecurity();
-  security.setIOCapability(BLEIOCapability::NoInputNoOutput);
-  security.setAuthenticationMode(true, false, true);
-  BLEServer server = BLE.createServer();
-  server.onConnect([](BLEServer, const BLEConnInfo&) { connected = true; });
-  server.onDisconnect([](BLEServer, const BLEConnInfo&, uint8_t) {
-    connected = false;
-    pumpCommand.store(PumpControl::Stop);
-    restartAdvertising = true;
-  });
-  BLEService service = server.createService(BLEUUID(SERVICE_UUID));
-  readingCharacteristic = service.createCharacteristic(BLEUUID(READING_UUID),
-    BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
-  // Core 4 creates the CCCD (0x2902) automatically for Notify.
-  BLECharacteristic command = service.createCharacteristic(BLEUUID(PUMP_COMMAND_UUID),
-    BLEProperty::Write, BLEPermission::WriteEncrypted);
-  pumpStatus = service.createCharacteristic(BLEUUID(PUMP_STATUS_UUID),
-    BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
-  if (!server || !service || !readingCharacteristic || !command || !pumpStatus) {
+  NimBLEDevice::setSecurityAuth(true,false,true);
+  NimBLEServer* server = NimBLEDevice::createServer();
+  server->setCallbacks(&serverCallbacks,false);
+  server->advertiseOnDisconnect(true);
+  NimBLEService* service = server->createService(SERVICE_UUID);
+  readingCharacteristic = service->createCharacteristic(READING_UUID,
+    NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY, 20);
+  NimBLECharacteristic* command = service->createCharacteristic(PUMP_COMMAND_UUID,
+    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC, 1);
+  pumpStatus = service->createCharacteristic(PUMP_STATUS_UUID,
+    NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY, 1);
+  if (!readingCharacteristic || !command || !pumpStatus) {
     Serial.println("BLE GATT creation failed");
     while (true) delay(1000);
   }
-  command.onWrite([](BLECharacteristic c, const BLEConnInfo&) {
-    size_t length = 0;
-    const uint8_t* data = c.getValue(&length);
-    if (!data || length != 1) return;
-    if (data[0] == 0) pumpCommand.store(PumpControl::Stop);
-    if (data[0] == 1 && connected && !pumpOn.load()) {
-      auto expected = PumpControl::None;
-      pumpCommand.compare_exchange_strong(expected, PumpControl::Start);
-    }
-  });
+  command->setCallbacks(&pumpCallbacks);
   publishPump(true);
   delay(2000); // DHT22 initial settling, only at boot.
   sampleAndPublish();
   lastSample = millis();
-  if (!server.start()) {
+  if (!server->start()) {
     Serial.println("BLE server start failed");
     while (true) delay(1000);
   }
-  BLEAdvertising advertising = BLE.getAdvertising();
-  advertising.addServiceUUID(BLEUUID(SERVICE_UUID));
-  advertising.setScanResponse(true);
-  if (!advertising.start()) {
+  NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
+  advertising->enableScanResponse(true);
+  advertising->addServiceUUID(SERVICE_UUID);
+  advertising->setName("SmartPot-ESP32");
+  if (!advertising->start()) {
     Serial.println("BLE advertising failed");
     while (true) delay(1000);
   }
@@ -311,10 +334,6 @@ void setup() {
 void loop() {
   publishPump();
   handleSerial();
-  if (restartAdvertising) {
-    restartAdvertising = false;
-    BLE.startAdvertising();
-  }
   uint32_t now = millis();
   if (!lightReady && (uint32_t)(now - lastLightAttempt) >= 10000) {
     initializeLight();

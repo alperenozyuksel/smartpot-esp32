@@ -35,6 +35,8 @@ Board: **NodeMCU-32S / ESP32**. No external Bluetooth module is required.
 
 Build [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) with the [CI build commands](.github/workflows/smartpot.yml) for NodeMCU-32S and the 4 MB huge_app partition layout. Before changing partitions, back up your data and disconnect the pump supply. Set the serial monitor to 115200 baud.
 
+The firmware uses `NimBLE-Arduino@2.6.0` to keep memory available for HTTPS while Bluetooth is active. Install it alongside the sensor libraries listed in the CI workflow.
+
 See [Local SmartPot telemetry](iot/README.md) to run the Kubernetes service, configure the ESP32 over USB and view readings over Wi-Fi. Bluetooth and BOOT work without Wi-Fi provisioning.
 
 The firmware uses the Adafruit VEML7700 library at `0x10` with the default gain and integration time. A BH1750 at `0x23` or `0x5C` is also supported. The firmware retries every 10 seconds on GPIO21 and GPIO22. GPIO26 is reserved for the pump.
@@ -74,7 +76,7 @@ Output: `build/app/outputs/flutter-apk/app-release.apk`. Your SDK/JDK installati
 - `lib/`: UI, BLE connection, packet decoding, and Turkish/English translations.
 - `firmware/`: Arduino code that reads the physical sensors.
 - `test/`: packet, connection, timeout, UI, and language tests. Test doubles are stored only in `test/support/` and are not included in the app.
-- `android/`, `ios/`, `web/`: Flutter platform sources. Android is the distribution target for this release. No iOS `.ipa` has been built or published to TestFlight or the App Store.
+- `android/`, `ios/`, `web/`: Flutter platform sources. GitHub Actions builds an Android APK and an unsigned iOS IPA for local signing.
 - `screenshots/`: reference images of the earlier interface and their test generator; these are not evidence of current physical sensor measurements.
 - [BLE protocol](BLUETOOTH_KURULUM.md) and [verification scope](DOGRULAMA.md) (both documents are in Turkish).
 

@@ -59,7 +59,9 @@ export function handlers(token) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const read = name => readFileSync('/run/keys/'+name);
   const {ingest,view} = handlers(read('token').toString().trim());
-  https.createServer({key:read('tls.key'),cert:read('tls.crt'),minVersion:'TLSv1.2',
-    requestTimeout:10000},ingest).listen(8443);
+  const server = https.createServer({key:read('tls.key'),cert:read('tls.crt'),minVersion:'TLSv1.2',
+    requestTimeout:10000,handshakeTimeout:10000},ingest);
+  server.on('tlsClientError', err => console.warn('Telemetry TLS failure',err.code || 'incomplete'));
+  server.listen(8443);
   http.createServer(view).listen(8080);
 }

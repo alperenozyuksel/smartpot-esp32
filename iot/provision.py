@@ -29,7 +29,9 @@ def send(port, data):
                 break
         else:
             raise RuntimeError('SmartPot yazılımı yanıt vermedi.')
-        uart.write(data)
+        for offset in range(0, len(data), 256):
+            uart.write(data[offset:offset+256])
+            time.sleep(.04)
         end = time.monotonic()+8
         while time.monotonic()<end:
             line = uart.readline()

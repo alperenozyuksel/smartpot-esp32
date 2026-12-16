@@ -68,8 +68,17 @@ inline void worker(void*) {
       if (http.begin(client, config.endpoint)) {
         http.addHeader("Authorization", String("Bearer ") + config.token);
         http.addHeader("Content-Type", "application/octet-stream");
+        const auto heap = ESP.getFreeHeap();
+        const auto block = ESP.getMaxAllocHeap();
         int status = http.POST(sample.bytes, sizeof(sample.bytes));
-        if (status != 204) Serial.printf("IoT HTTPS status=%d\n",status);
+        if (status != 204) {
+          char why[96] = {};
+          int tls = client.lastError(why, sizeof(why));
+          Serial.printf("IoT HTTPS status=%d TLS=%d %s heap=%u block=%u min=%u\n",
+            status,tls,why,heap,block,ESP.getMinFreeHeap());
+        } else {
+          Serial.printf("IoT HTTPS 204 heap=%u block=%u min=%u\n",heap,block,ESP.getMinFreeHeap());
+        }
         http.end();
       }
     }
@@ -84,7 +93,7 @@ inline void begin(Preferences& prefs) {
     return;
   }
   queue = xQueueCreate(1,sizeof(Sample));
-  if (queue && xTaskCreate(worker,"telemetry",10240,nullptr,1,nullptr)!=pdPASS) {
+  if (queue && xTaskCreate(worker,"telemetry",8192,nullptr,1,nullptr)!=pdPASS) {
     vQueueDelete(queue);
     queue = nullptr;
   }
