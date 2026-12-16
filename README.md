@@ -41,7 +41,7 @@ Board: **NodeMCU-32S / ESP32**. No external Bluetooth module is required.
 | Manual control | BOOT (GPIO0) |
 | Light and DHT sensors | 3V3 and common GND |
 
-Build [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) with the [CI build commands](.github/workflows/smartpot.yml) for NodeMCU-32S and the 4 MB huge_app partition layout. Before changing partitions, back up your data and disconnect the pump supply. Set the serial monitor to 115200 baud.
+Build [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) with the [CI build commands](.github/workflows/smartpot.yml) for NodeMCU-32S and the 4 MB min_spiffs partition layout. Follow the [signed OTA setup and approval guide](firmware/ota/README.md) before migrating from the single-slot firmware. Back up your data and disconnect pump power. Set the serial monitor to 115200 baud.
 
 The firmware uses `NimBLE-Arduino@2.6.0` to keep memory available for HTTPS while Bluetooth is active. Install it alongside the sensor libraries listed in the CI workflow.
 

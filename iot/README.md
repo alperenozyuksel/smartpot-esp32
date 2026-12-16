@@ -24,7 +24,7 @@ kubectl -n smartpot rollout status deployment/smartpot
 
 ## Enable direct Wi-Fi
 
-Use the exact firmware build flags in the [workflow](../.github/workflows/smartpot.yml). This image needs the 4 MB huge_app partition map. When migrating from the default map, back up the device first, including any files. The OTA slot and filesystem layout change. Keep motor power off. Flash the matching bootloader, partition table, boot_app0 and app via USB. The NVS offset is unchanged.
+Use the exact firmware build flags in the [workflow](../.github/workflows/smartpot.yml). The [OTA firmware](../firmware/ota/README.md) uses the 4 MB min_spiffs partition map. Back up the device first, including any files. The OTA slot and filesystem layout change. Keep motor power off. Flash the matching bootloader, partition table, boot_app0 and app via USB. The NVS offset is unchanged.
 
 Close serial monitors. Run `python iot/provision.py COM5 "$private/iot-secrets"` with your board's port. Wi-Fi credentials, endpoint, token and CA are stored in device NVS, which is unencrypted by default. No passwords are required to build. Provision again if the network, endpoint or keys change.
 

@@ -47,6 +47,9 @@ remote.json
 /iot/cloud/work/
 WiFi-owner.txt
 secrets.json
+*.dpapi
+*.pem
+firmware/smartpot_ble/OtaBuild.h
 /coverage/
 
 # Symbolication related

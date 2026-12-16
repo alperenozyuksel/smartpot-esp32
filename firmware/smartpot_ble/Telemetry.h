@@ -6,6 +6,7 @@
 #include <time.h>
 #include <esp_random.h>
 #include "PortableWifi.h"
+#include "Ota.h"
 
 // Provision locally over USB. Keep Wi-Fi credentials and device keys out of builds.
 namespace telemetry {
@@ -83,6 +84,7 @@ inline void worker(void*) {
   WiFi.setAutoReconnect(true);
   if(active.ssid[0]) WiFi.begin(active.ssid,active.password);
   configTime(0, 0, "pool.ntp.org", "time.google.com");
+  ota::workerReady=true;
   Sample sample;
   uint32_t lastRetry=millis(), lastUpload=0;
   bool home=false;
@@ -104,6 +106,7 @@ inline void worker(void*) {
       vTaskDelay(pdMS_TO_TICKS(2000));
       continue;
     }
+    if(portable::enabled) ota::check(portable::cloud.host);
     if (xQueueReceive(queue, &sample, pdMS_TO_TICKS(300)) != pdTRUE) continue;
     if(portable::enabled && lastUpload && millis()-lastUpload<3500) continue;
     lastUpload=millis();

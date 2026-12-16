@@ -25,6 +25,7 @@ int dryValue = 3000;
 int wetValue = 1200;
 SoilSignal soilSignal;
 Preferences calibration;
+bool storageReady = false;
 // Only reserve the provisioning buffer while a USB command is being received.
 static char* serialCommand = nullptr;
 constexpr size_t commandCapacity = 4608;
@@ -72,6 +73,13 @@ void pumpTask(void*) {
   PumpControl control;
   for (;;) {
     auto cmd = pumpCommand.exchange(PumpControl::None);
+    if (ota::hold.load() && !control.running) {
+      control.update(millis(), digitalRead(BUTTON_PIN) == LOW, PumpControl::Stop);
+      ota::parked=true;
+      vTaskDelay(pdMS_TO_TICKS(5)+1);
+      continue;
+    }
+    ota::parked=false;
     if (cmd == PumpControl::Start && !connected.load()) cmd = PumpControl::None;
     if (control.update(millis(), digitalRead(BUTTON_PIN) == LOW, cmd)) {
       digitalWrite(MOTOR_PIN, control.running ? HIGH : LOW);
@@ -279,6 +287,7 @@ void setup() {
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   Serial.setRxBufferSize(1024);
   Serial.begin(115200);
+  ota::onBoot();
   if (xTaskCreate(pumpTask, "pump", 3072, nullptr, 2, nullptr) != pdPASS) {
     Serial.println("Pump task failed; output disabled");
     while (true) delay(1000);
@@ -286,7 +295,7 @@ void setup() {
   dht.begin();
   analogReadResolution(12);
   pinMode(SOIL_PIN, INPUT);
-  calibration.begin("smartpot", false);
+  storageReady = calibration.begin("smartpot", false);
   uint32_t endpoints = calibration.getUInt("endpoints", (3000UL << 16) | 1200UL);
   int savedDry = endpoints >> 16, savedWet = endpoints & 0xffff;
   if (savedWet >= 200 && savedDry <= 3900 && savedDry - savedWet >= 100) {
@@ -338,6 +347,7 @@ void setup() {
 }
 
 void loop() {
+  ota::health(sequenceNumber>=4,storageReady && portable::enabled);
   publishPump();
   handleSerial();
   uint32_t now = millis();

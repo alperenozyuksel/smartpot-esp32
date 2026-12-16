@@ -14,7 +14,7 @@ npx wrangler@4 deploy --config iot/cloud/wrangler.jsonc --secrets-file ../pot-pr
 python iot/cloud/setup.py ../pot-private --host smartpot-esp32.example.workers.dev
 ```
 
-Disconnect pump power during commissioning. Install the matching 1.5 firmware using the 4 MB NodeMCU-32S huge_app layout. Preserve NVS on existing installations. Release BOOT and start the board normally. Close any serial monitor and substitute the actual port below.
+Disconnect pump power during commissioning. Use the [OTA migration guide](../../firmware/ota/README.md) for the 4 MB NodeMCU-32S min_spiffs layout. Preserve NVS on existing installations. Release BOOT and start the board normally. Close any serial monitor and substitute the actual port below.
 
 ```sh
 python iot/cloud/setup.py ../pot-private --port COM5
