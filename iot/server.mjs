@@ -1,7 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import {readFileSync} from 'node:fs';
-import {timingSafeEqual} from 'node:crypto';
+import {createHmac,timingSafeEqual} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
 export function decode(b) {
@@ -22,27 +22,55 @@ export function decode(b) {
   };
 }
 
-export function handlers(token) {
+export function handlers(token, now = Date.now) {
   if (!/^[a-f0-9]{64}$/.test(token)) throw Error('Missing or invalid device token');
   const expected = Buffer.from('Bearer ' + token);
+  const controller = Buffer.from('Bearer ' + createHmac('sha256',token).update('SmartPot PC v1').digest('hex'));
+  let session, revision, pending, lastSeen;
+  const valid = (req, secret) => {
+    const auth = Buffer.from(req.headers.authorization ?? '');
+    return auth.length === secret.length && timingSafeEqual(auth,secret);
+  };
   let latest = null;
   const page = readFileSync(new URL('./index.html',import.meta.url));
   return {
     async ingest(req,res) {
       const end = code => res.writeHead(code).end();
       if (req.url !== '/v1/readings' || req.method !== 'POST') return end(404);
-      const auth = Buffer.from(req.headers.authorization ?? '');
-      if (auth.length !== expected.length || !timingSafeEqual(auth,expected)) return end(401);
+      if (!valid(req,expected)) return end(401);
       if (req.headers['content-length'] !== '21') return end(400);
       try {
         const chunks = [];
         for await (const part of req) chunks.push(part);
-        latest = {...decode(Buffer.concat(chunks)), receivedAt: new Date().toISOString()};
+        const sample = decode(Buffer.concat(chunks));
+        session = req.headers['x-smartpot-session'];
+        revision = req.headers['x-smartpot-revision'];
+        lastSeen = now();
+        const control = /^[a-f0-9]{1,8}-[a-f0-9]{1,8}$/.test(session ?? '') &&
+                        /^\d{1,10}$/.test(revision ?? '');
+        latest = {...sample, control, receivedAt: new Date(lastSeen).toISOString()};
+        const cmd = pending;
+        pending = null;
+        if (control && cmd && cmd.session === session && lastSeen < cmd.expires &&
+            (cmd.action === 'stop' || (revision === cmd.revision && !sample.pump))) {
+          res.setHeader('X-SmartPot-Pump',cmd.action);
+        }
         end(204);
       } catch { end(400); }
     },
     view(req,res) {
       res.setHeader('Cache-Control','no-store');
+      if (req.method === 'POST' && ['/v1/pump/start','/v1/pump/stop'].includes(req.url)) {
+        if (!valid(req,controller)) return res.writeHead(401).end();
+        const action = req.url.split('/').pop();
+        const time = now();
+        if (!latest?.control || time - lastSeen >= 6000 ||
+            (action === 'start' && (latest.pump || (pending && time < pending.expires)))) {
+          return res.writeHead(409).end();
+        }
+        pending = {action,session,revision,expires:time+3500};
+        return res.writeHead(202).end();
+      }
       if (req.method !== 'GET') return res.writeHead(405).end();
       if (req.url === '/healthz') return res.end('ok');
       if (req.url === '/v1/latest') {

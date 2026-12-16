@@ -25,4 +25,9 @@ int main() {
   assert(p.update(17010, false, P::Stop) && !p.running);
   assert(p.update(UINT32_MAX-4999, false, P::Start));
   assert(p.update(5000, false, P::None) && !p.running);
+  assert(p.update(6000, false, P::WifiStart) && p.running);
+  assert(!p.update(15999, false, P::WifiStart));
+  assert(p.update(16000, false, P::None) && !p.running);
+  assert(p.update(17000, false, P::WifiStart));
+  assert(p.update(17010, false, P::Stop) && !p.running);
 }

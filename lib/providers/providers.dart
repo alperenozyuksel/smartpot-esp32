@@ -1,5 +1,6 @@
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,10 +21,12 @@ export 'settings.dart';
 // -----------------------------------------------------------------------------
 // Data
 
-/// Real ESP32 BLE readings; tests may override this provider.
+/// Phone builds use BLE. A dedicated local web build uses the PC bridge.
 final repositoryProvider = Provider<SmartPotRepository>((ref) {
-  final repo = Esp32SmartPotRepository();
+  const local = kIsWeb && bool.fromEnvironment('SMARTPOT_PC');
+  final repo = local ? PcRepository() : Esp32SmartPotRepository();
   ref.onDispose(repo.dispose);
+  if (local) repo.connect();
   ref.listen<AppSettings>(
     settingsProvider,
     (_, s) => repo.configureAutoWatering(

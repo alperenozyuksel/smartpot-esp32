@@ -4,6 +4,7 @@
 #include <NetworkClientSecure.h>
 #include <Preferences.h>
 #include <time.h>
+#include <esp_random.h>
 
 // Provision locally over USB. Keep Wi-Fi credentials and device keys out of builds.
 namespace telemetry {
@@ -12,7 +13,8 @@ struct Config {
 };
 static Config config{};
 static QueueHandle_t queue = nullptr;
-struct Sample { uint8_t bytes[21]; };
+static std::atomic<uint32_t> pumpRevision{0};
+struct Sample { uint8_t bytes[21]; uint32_t revision; };
 
 inline bool hexField(const char* hex, char* dest, size_t capacity) {
   const size_t count = strlen(hex);
@@ -42,6 +44,8 @@ inline bool provision(char* line, Preferences& prefs) {
 }
 
 inline void worker(void*) {
+  const String session = String(esp_random(), HEX) + "-" + String(esp_random(), HEX);
+  const char* keys[] = {"X-SmartPot-Pump"};
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -66,11 +70,25 @@ inline void worker(void*) {
       http.setConnectTimeout(4000);
       http.setTimeout(4000);
       if (http.begin(client, config.endpoint)) {
+        http.collectHeaders(keys, 1);
+        http.addHeader("X-SmartPot-Session", session);
+        http.addHeader("X-SmartPot-Revision", String(sample.revision));
         http.addHeader("Authorization", String("Bearer ") + config.token);
         http.addHeader("Content-Type", "application/octet-stream");
         const auto heap = ESP.getFreeHeap();
         const auto block = ESP.getMaxAllocHeap();
+        const uint32_t sentAt = millis();
         int status = http.POST(sample.bytes, sizeof(sample.bytes));
+        // Only accept one-shot commands in the authenticated HTTPS response.
+        if (status == 204) {
+          const String command = http.header(keys[0]);
+          if (command == "stop") pumpCommand.store(PumpControl::Stop);
+          if (command == "start" && millis() - sentAt < 2000 &&
+              !sample.bytes[20] && !pumpOn.load() && sample.revision == pumpRevision.load()) {
+            auto expected = PumpControl::None;
+            pumpCommand.compare_exchange_strong(expected, PumpControl::WifiStart);
+          }
+        }
         if (status != 204) {
           char why[96] = {};
           int tls = client.lastError(why, sizeof(why));
@@ -82,7 +100,8 @@ inline void worker(void*) {
         http.end();
       }
     }
-    vTaskDelay(pdMS_TO_TICKS(10000));
+    // The sensor task supplies a new frame every two seconds.
+    vTaskDelay(pdMS_TO_TICKS(100));
   }
 }
 
@@ -104,6 +123,7 @@ inline void send(const uint8_t* packet, bool running) {
   Sample sample{};
   memcpy(sample.bytes,packet,20);
   sample.bytes[20]=running;
+  sample.revision=pumpRevision.load();
   xQueueOverwrite(queue,&sample);
 }
 }

@@ -3,7 +3,7 @@
 
 class PumpControl {
  public:
-  enum Command { None, Start, Stop };
+  enum Command { None, Start, Stop, WifiStart };
   static constexpr uint32_t limitMs = 10000;
   bool running = false;
 
@@ -27,7 +27,7 @@ class PumpControl {
       running = false;
     } else if (click) {
       running = !running;
-    } else if (command == Start) {
+    } else if (command == Start || command == WifiStart) {
       running = true;
     }
     if (!before && running) startedAt = now;

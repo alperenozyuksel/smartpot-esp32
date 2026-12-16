@@ -7,7 +7,6 @@
 #include <Preferences.h>
 #include "SoilSignal.h"
 #include "PumpControl.h"
-#include "Telemetry.h"
 #include <atomic>
 
 // NodeMCU-32S: final wiring, with automatic sensor recovery.
@@ -18,6 +17,7 @@ constexpr int MOTOR_PIN = 26; // DRV8833 AIN1, AIN2 tied to GND
 constexpr int BUTTON_PIN = 0;
 std::atomic<PumpControl::Command> pumpCommand{PumpControl::None};
 std::atomic<bool> pumpOn{false};
+#include "Telemetry.h"
 NimBLECharacteristic* pumpStatus = nullptr;
 const char* PUMP_COMMAND_UUID = "7c6a1002-8e1f-4b4d-9c2a-6d8e9f001001";
 const char* PUMP_STATUS_UUID = "7c6a1003-8e1f-4b4d-9c2a-6d8e9f001001";
@@ -76,6 +76,7 @@ void pumpTask(void*) {
     if (control.update(millis(), digitalRead(BUTTON_PIN) == LOW, cmd)) {
       digitalWrite(MOTOR_PIN, control.running ? HIGH : LOW);
       pumpOn.store(control.running);
+      telemetry::pumpRevision.fetch_add(1);
     }
     vTaskDelay(pdMS_TO_TICKS(5) + 1);
   }

@@ -28,7 +28,21 @@ Use the exact firmware build flags in the [workflow](../.github/workflows/smartp
 
 Close serial monitors. Run `python iot/provision.py COM5 "$private/iot-secrets"` with your board's port. Wi-Fi credentials, endpoint, token and CA are stored in device NVS, which is unencrypted by default. No passwords are required to build. Provision again if the network, endpoint or keys change.
 
-The device sends the existing 20-byte BLE frame plus a pump output byte via authenticated HTTPS every 10 seconds. The newest sample replaces older samples. [Dashboard](http://127.0.0.1:8088/) and `/v1/latest` expose only the last sample in memory, cleared on restart. After 35 seconds the page marks the sample stale. No remote watering endpoint exists. The desktop must be running. This NodePort configuration is for local kind only. Keep the dashboard port off the LAN.
+The device sends the 20-byte BLE frame plus a pump output byte via authenticated HTTPS about every two seconds. The [sensor dashboard](http://127.0.0.1:8088/) and `/v1/latest` show the latest sample in memory. Restarting the service clears the sample and any pending command. This single-device configuration is for local kind only. Keep ports 8088 and 8767 on loopback.
+
+## PC monitoring and manual watering
+
+From the repository root, use the same private folder as above and Python 3.11 or later.
+
+```powershell
+flutter pub get
+flutter build web --release --dart-define=SMARTPOT_PC=true --no-wasm-dry-run --no-web-resources-cdn
+python iot/pc.py "$private/iot-secrets"
+```
+
+Open [SmartPot on this PC](http://127.0.0.1:8767/). Keep the bridge running and use it only on a trusted PC. Other local users and programs can operate the bridge. It checks the browser origin and keeps the derived controller credential outside the browser. Android and iPhone builds continue to use BLE.
+
+**Water** and **Stop** use the next authenticated ESP32 upload to deliver a single command. A pending command expires after 3.5 seconds. A reboot or a pump state change invalidates pending starts. The app waits for the reported output and disables control for readings older than six seconds. Delivery and acknowledgement can take several seconds. Closing the tab or losing Wi-Fi does not stop an active pump. Press BOOT for a local stop. Firmware limits each run to 10 seconds. Keep the pump in view while testing.
 
 ## CI and delivery
 

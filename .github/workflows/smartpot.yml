@@ -31,6 +31,7 @@ jobs:
       - run: flutter gen-l10n && git diff --exit-code -- lib/l10n
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
+      - run: flutter build web --release --no-pub --dart-define=SMARTPOT_PC=true --no-wasm-dry-run --no-web-resources-cdn
       - run: flutter build apk --release --no-pub
       - uses: actions/upload-artifact@v4
         with:
@@ -104,6 +105,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --test iot/server.test.mjs
+      - run: python3 -m py_compile iot/pc.py
       - run: docker build -t smartpot:local iot
       - uses: helm/kind-action@v1
         with:

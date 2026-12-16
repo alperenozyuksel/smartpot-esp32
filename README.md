@@ -37,7 +37,7 @@ Build [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) with the [CI bu
 
 The firmware uses `NimBLE-Arduino@2.6.0` to keep memory available for HTTPS while Bluetooth is active. Install it alongside the sensor libraries listed in the CI workflow.
 
-See [Local SmartPot telemetry](iot/README.md) to run the Kubernetes service, configure the ESP32 over USB and view readings over Wi-Fi. Bluetooth and BOOT work without Wi-Fi provisioning.
+See [Local SmartPot telemetry](iot/README.md) to run the Kubernetes service, configure the ESP32 over USB and use the PC dashboard for live readings and manual watering over Wi-Fi. Bluetooth and BOOT work without Wi-Fi provisioning.
 
 The firmware uses the Adafruit VEML7700 library at `0x10` with the default gain and integration time. A BH1750 at `0x23` or `0x5C` is also supported. The firmware retries every 10 seconds on GPIO21 and GPIO22. GPIO26 is reserved for the pump.
 
@@ -53,7 +53,7 @@ History contains only real measurements received during the current session. Up 
 
 Connect DRV8833 AIN1 to GPIO26 and AIN2 to GND. Use the A outputs for the pump, an appropriate separate 6 V motor supply, and a common ground. Check the driver enable pin and current rating for your module. Keep motor power disconnected while flashing or changing wires.
 
-Tap **Water** / **Sula** or press BOOT once to start. Use **Stop** / **Durdur** or press BOOT again to stop. The ESP32 stops the output after 10 seconds or when BLE disconnects. Release BOOT after flashing. The app reports the commanded output without measuring water flow. Automatic watering is disabled.
+Tap **Water** / **Sula** or press BOOT once to start. Use **Stop** / **Durdur** or press BOOT again to stop. The ESP32 stops the output after 10 seconds or when BLE disconnects. Closing the PC tab does not stop the pump. Use BOOT for an immediate local stop. Release BOOT after flashing. The app reports the commanded output without measuring water flow. Automatic watering is disabled.
 
 Android may prompt for Bluetooth pairing on the first command. Writes require encryption. Just Works pairing does not authenticate the owner, so operate under supervision in a trusted environment.
 
