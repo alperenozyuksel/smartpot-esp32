@@ -38,6 +38,13 @@ void main() {
       expect(find.text('Simulation'), findsNothing);
       expect(find.text('Şimdi Sula'), findsNothing);
       expect(find.text('Water now'), findsNothing);
+      expect(find.text(language == 'tr' ? 'Sula' : 'Water'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('manualPump')))
+            .onPressed,
+        isNull,
+      );
       await tester.pump(const Duration(seconds: 10));
       expect(
         find.textContaining(

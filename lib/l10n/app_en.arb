@@ -40,6 +40,13 @@
   "statusHigh": "High",
   "statusDark": "Night",
   "wateringTitle": "Watering",
+  "pumpStart": "Water",
+  "pumpStop": "Stop",
+  "pumpConnect": "Connect to water",
+  "pumpManual": "Manual watering · Up to 10 s",
+  "pumpRunning": "Pump on · Up to 10 s",
+  "pumpUnavailable": "Pump status unavailable",
+  "pumpFailure": "Command unconfirmed. If the pump is on, press BOOT to stop it.",
   "lastWatered": "Last watered {when}",
   "@lastWatered": {
     "placeholders": {

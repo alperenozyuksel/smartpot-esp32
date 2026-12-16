@@ -4,10 +4,96 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatters.dart';
 import '../../../core/plant_profile.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/esp32_smart_pot_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/sensor_reading.dart';
 import '../../../models/watering_event.dart';
 import '../../../providers/providers.dart';
+
+class ManualPumpBar extends ConsumerStatefulWidget {
+  const ManualPumpBar({super.key});
+
+  @override
+  ConsumerState<ManualPumpBar> createState() => _ManualPumpBarState();
+}
+
+class _ManualPumpBarState extends ConsumerState<ManualPumpBar> {
+  bool sending = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(repositoryProvider);
+    if (repo is! Esp32SmartPotRepository) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final connection =
+        ref.watch(connectionProvider).asData?.value ?? repo.state;
+    final output = ref.watch(pumpProvider).asData?.value;
+    final on = output == true;
+    final enabled = on || (connection.live && output == false);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              on
+                  ? l.pumpRunning
+                  : !connection.live
+                  ? l.pumpConnect
+                  : output == null
+                  ? l.pumpUnavailable
+                  : l.pumpManual,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: on
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            key: const Key('manualPump'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(120, 46),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              backgroundColor: on
+                  ? theme.colorScheme.error
+                  : AppTheme.waterBlue,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: !enabled || sending
+                ? null
+                : () async {
+                    setState(() => sending = true);
+                    try {
+                      await repo.setPump(!on);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(l.pumpFailure)));
+                      }
+                    } finally {
+                      if (mounted) setState(() => sending = false);
+                    }
+                  },
+            icon: sending
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    on ? Icons.stop_rounded : Icons.water_drop_rounded,
+                    size: 19,
+                  ),
+            label: Text(on ? l.pumpStop : l.pumpStart),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class WateringCard extends ConsumerWidget {
   const WateringCard({super.key, required this.reading});
@@ -17,12 +103,7 @@ class WateringCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(supportsWateringProvider)) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(AppLocalizations.of(context).monitoringOnly),
-        ),
-      );
+      return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

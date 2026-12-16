@@ -251,6 +251,48 @@ abstract class AppLocalizations {
   /// **'Watering'**
   String get wateringTitle;
 
+  /// No description provided for @pumpStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get pumpStart;
+
+  /// No description provided for @pumpStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get pumpStop;
+
+  /// No description provided for @pumpConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to water'**
+  String get pumpConnect;
+
+  /// No description provided for @pumpManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual watering · Up to 10 s'**
+  String get pumpManual;
+
+  /// No description provided for @pumpRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump on · Up to 10 s'**
+  String get pumpRunning;
+
+  /// No description provided for @pumpUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump status unavailable'**
+  String get pumpUnavailable;
+
+  /// No description provided for @pumpFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Command unconfirmed. If the pump is on, press BOOT to stop it.'**
+  String get pumpFailure;
+
   /// No description provided for @lastWatered.
   ///
   /// In en, this message translates to:

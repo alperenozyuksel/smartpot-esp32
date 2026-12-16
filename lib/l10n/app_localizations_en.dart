@@ -92,6 +92,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wateringTitle => 'Watering';
 
   @override
+  String get pumpStart => 'Water';
+
+  @override
+  String get pumpStop => 'Stop';
+
+  @override
+  String get pumpConnect => 'Connect to water';
+
+  @override
+  String get pumpManual => 'Manual watering · Up to 10 s';
+
+  @override
+  String get pumpRunning => 'Pump on · Up to 10 s';
+
+  @override
+  String get pumpUnavailable => 'Pump status unavailable';
+
+  @override
+  String get pumpFailure =>
+      'Command unconfirmed. If the pump is on, press BOOT to stop it.';
+
+  @override
   String lastWatered(String when) {
     return 'Last watered $when';
   }

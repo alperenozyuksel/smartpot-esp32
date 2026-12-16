@@ -1,6 +1,13 @@
 # Miscellaneous
 *.class
 *.log
+*.kubeconfig
+*.key
+*.pem
+*.crt
+**/iot-secrets/
+**/.env
+**/__pycache__/
 *.pyc
 *.swp
 .DS_Store

@@ -6,6 +6,8 @@ import '../models/sensor_reading.dart';
 class Esp32Packet {
   static const serviceUuid = '7c6a1000-8e1f-4b4d-9c2a-6d8e9f001001';
   static const readingUuid = '7c6a1001-8e1f-4b4d-9c2a-6d8e9f001001';
+  static const pumpCommandUuid = '7c6a1002-8e1f-4b4d-9c2a-6d8e9f001001';
+  static const pumpStatusUuid = '7c6a1003-8e1f-4b4d-9c2a-6d8e9f001001';
 
   Esp32Packet._(
     this.reading,

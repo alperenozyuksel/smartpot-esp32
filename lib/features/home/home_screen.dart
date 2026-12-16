@@ -40,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: ConnectionCard(),
           ),
+          const ManualPumpBar(),
           Expanded(
             child: readingAsync.when(
               loading: () => Center(
@@ -129,7 +130,9 @@ class _PlantCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final health = PlantProfile.evaluate(reading);
-    final isWatering = ref.watch(wateringControllerProvider);
+    final isWatering =
+        ref.watch(wateringControllerProvider) ||
+        ref.watch(pumpProvider).asData?.value == true;
 
     return Card(
       clipBehavior: Clip.antiAlias,

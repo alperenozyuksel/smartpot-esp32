@@ -12,7 +12,7 @@ class SettingsScreen extends ConsumerWidget {
 
   static const appVersion = String.fromEnvironment(
     'FLUTTER_BUILD_NAME',
-    defaultValue: '1.2.0',
+    defaultValue: '1.3.0',
   );
 
   @override

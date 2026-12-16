@@ -92,6 +92,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wateringTitle => 'Sulama';
 
   @override
+  String get pumpStart => 'Sula';
+
+  @override
+  String get pumpStop => 'Durdur';
+
+  @override
+  String get pumpConnect => 'Sulamak için bağlan';
+
+  @override
+  String get pumpManual => 'Manuel sulama · En fazla 10 sn';
+
+  @override
+  String get pumpRunning => 'Pompa açık · En fazla 10 sn';
+
+  @override
+  String get pumpUnavailable => 'Pompa durumu alınamadı';
+
+  @override
+  String get pumpFailure =>
+      'Komut doğrulanamadı. Pompa açıksa BOOT ile durdur.';
+
+  @override
   String lastWatered(String when) {
     return 'Son sulama: $when';
   }

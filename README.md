@@ -4,9 +4,9 @@ A Flutter app that monitors temperature, air humidity, light, and soil moisture 
 
 ## APK installation
 
-The v1.2.0 APK includes a compact **Connect** / **Disconnect** button. Automatic sensor recovery runs on the ESP32 and requires the updated firmware in this repository.
+Manual watering requires the 1.3.0 app and matching ESP32 firmware. The 1.2.0 release supports monitoring only.
 
-1. Download `SmartPot-1.2.0.apk` from the [latest release](https://github.com/alperenozyuksel/smartpot-esp32/releases/latest) and open it on your Android phone.
+1. Build the APK below or download a compatible APK from [Releases](https://github.com/alperenozyuksel/smartpot-esp32/releases) and open it on your Android phone.
 2. If prompted by Android, allow the app opening the file to install unknown apps.
 3. Flash the firmware described below onto the ESP32. Enable Bluetooth on your phone.
 4. Tap **Connect** and grant Bluetooth/nearby device permissions. Older Android versions may also require location permission and enabled location services.
@@ -21,19 +21,33 @@ Board: **NodeMCU-32S / ESP32**. No external Bluetooth module is required.
 | Sensor | ESP32 pin |
 | --- | --- |
 | DHT22 data | GPIO4 |
-| BH1750 SDA / SCL | GPIO21 / GPIO22 |
-| Capacitive soil moisture sensor AOUT | GPIO34 |
-| Power | 3V3 and common GND |
+| VEML7700 or BH1750 SDA / SCL | GPIO21 / GPIO22 |
+| Analog soil moisture input | GPIO34, use a voltage divider for 5 V modules |
+| DRV8833 AIN1 | GPIO26 |
+| Manual control | BOOT (GPIO0) |
+| Light and DHT sensors | 3V3 and common GND |
 
-Open [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) in the Arduino IDE. Use **Espressif ESP32 4.0.0**, **BH1750 1.3.0**, **DHT sensor library 1.4.7**, and **Adafruit Unified Sensor 1.1.15**. Select NodeMCU-32S and upload the sketch. Set the serial monitor to 115200 baud. The firmware uses the `BLE.h` API from ESP32 core 4.0.
+Build [smartpot_ble.ino](firmware/smartpot_ble/smartpot_ble.ino) with the [CI build commands](.github/workflows/smartpot.yml) for NodeMCU-32S and the 4 MB huge_app partition layout. Before changing partitions, back up your data and disconnect the pump supply. Set the serial monitor to 115200 baud.
 
-The firmware continuously monitors all sensor inputs. BH1750 initialization is retried every 10 seconds at addresses `0x23` and `0x5C`, including after failed reads. Soil ADC readings are averaged over 16 samples and accepted after three consecutive stable, plausible measurement windows (about 6 seconds). Missing or rejected readings are displayed as **—**. Replacing a sensor on the same pins does not require another firmware upload.
+See [Local SmartPot telemetry](iot/README.md) to run the Kubernetes service, configure the ESP32 over USB and view readings over Wi-Fi. Bluetooth and BOOT work without Wi-Fi provisioning.
+
+The firmware uses the Adafruit VEML7700 library at `0x10` with the default gain and integration time. A BH1750 at `0x23` or `0x5C` is also supported. The firmware retries every 10 seconds on GPIO21 and GPIO22. GPIO26 is reserved for the pump.
+
+Soil ADC readings are averaged over 16 samples and accepted after three consecutive stable, plausible measurement windows (about 6 seconds). Missing or rejected readings are displayed as **—**.
 
 The soil filter checks signal quality; it cannot identify a physically connected or healthy analog sensor. An unplugged GPIO34 can float. For reliable unplugged detection, fit an external 100 kΩ resistor between GPIO34 and GND. A faulty sensor producing a stable voltage can still pass the filter.
 
 Default soil calibration is dry=3000, wet=1200. To calibrate without reflashing, measure your sensor's endpoints and send `SOILCAL 3000 1200` with your measured values through the 115200-baud serial monitor with newline enabled. The first value is dry, the second wet; supported values satisfy `200 <= wet < dry <= 3900` with a gap of at least 100. Successful settings are saved in ESP32 nonvolatile memory. The defaults are not a substitute for actual calibration. See [firmware recovery notes](firmware/README.md).
 
-No pump/relay hardware is configured, and no watering commands are sent. History contains only real measurements received during the current session. Up to 43,200 records are kept in memory and cleared when the app closes. Data is marked as stale if no new packet arrives for eight seconds.
+History contains only real measurements received during the current session. Up to 43,200 records are kept in memory and cleared when the app closes. Data is marked as stale if no new packet arrives for eight seconds.
+
+## Manual watering
+
+Connect DRV8833 AIN1 to GPIO26 and AIN2 to GND. Use the A outputs for the pump, an appropriate separate 6 V motor supply, and a common ground. Check the driver enable pin and current rating for your module. Keep motor power disconnected while flashing or changing wires.
+
+Tap **Water** / **Sula** or press BOOT once to start. Use **Stop** / **Durdur** or press BOOT again to stop. The ESP32 stops the output after 10 seconds or when BLE disconnects. Release BOOT after flashing. The app reports the commanded output without measuring water flow. Automatic watering is disabled.
+
+Android may prompt for Bluetooth pairing on the first command. Writes require encryption. Just Works pairing does not authenticate the owner, so operate under supervision in a trusted environment.
 
 ## Building from source
 
@@ -60,7 +74,7 @@ Output: `build/app/outputs/flutter-apk/app-release.apk`. Your SDK/JDK installati
 
 ## Verification scope
 
-Physical ESP32-to-phone BLE testing has not been performed. DHT22 readings have been verified over USB in the local web preview. The reported faulty light and soil sensors have not been validated as healthy; replacement-sensor recovery still requires a physical check. See the verification document for the completed checks and limitations. Pump control is not available.
+Physical phone-to-ESP32 control and water flow still need verification with the actual pump.
 
 ## Attribution and licenses
 

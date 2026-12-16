@@ -54,6 +54,66 @@ class Esp32SmartPotRepository implements SmartPotRepository {
   SensorReading? _current;
   BluetoothDevice? _device;
   BluetoothCharacteristic? _characteristic;
+  BluetoothCharacteristic? _pumpCommand;
+  StreamSubscription<List<int>>? _pumpSubscription;
+  final _pump = StreamController<bool?>.broadcast();
+  bool? _running;
+  Timer? _pumpWatchdog;
+  bool _sending = false;
+
+  Stream<bool?> watchPump() async* {
+    yield _running;
+    yield* _pump.stream;
+  }
+
+  void _setPumpState(bool? value) {
+    _pumpWatchdog?.cancel();
+    if (_disposed) return;
+    if (value != null) {
+      _pumpWatchdog = Timer(
+        const Duration(seconds: 6),
+        () => _setPumpState(null),
+      );
+    }
+    if (value == _running) return;
+    _running = value;
+    _pump.add(value);
+  }
+
+  void _receivePump(List<int> bytes) {
+    _setPumpState(switch (bytes) {
+      [1] => true,
+      [0] => false,
+      _ => null,
+    });
+  }
+
+  Future<void> setPump(bool on) async {
+    final command = _pumpCommand;
+    if (command == null ||
+        _sending ||
+        (on && (!state.live || _running != false))) {
+      throw const PotException(PotStatus.noPump);
+    }
+    if (_running == on) return;
+    _sending = true;
+    final epoch = _epoch;
+    final ack = Completer<void>();
+    final subscription = _pump.stream.listen((value) {
+      if (value == on && !ack.isCompleted) ack.complete();
+    });
+    try {
+      await command.write([on ? 1 : 0], timeout: 8);
+      await ack.future.timeout(const Duration(seconds: 3));
+      if (epoch != _epoch || _running != on) {
+        throw const PotException(PotStatus.dataError);
+      }
+    } finally {
+      await subscription.cancel();
+      _sending = false;
+    }
+  }
+
   StreamSubscription<List<int>>? _notifications;
   StreamSubscription<BluetoothConnectionState>? _connection;
   Timer? _watchdog;
@@ -180,6 +240,8 @@ class Esp32SmartPotRepository implements SmartPotRepository {
         if (s == BluetoothConnectionState.disconnected) {
           _watchdog?.cancel();
           _characteristic = null;
+          _pumpCommand = null;
+          _setPumpState(null);
           _status(const PotConnection(PotStatus.connectionLost));
         }
       });
@@ -189,6 +251,37 @@ class Esp32SmartPotRepository implements SmartPotRepository {
       );
       await characteristic.setNotifyValue(true);
       _accept(await characteristic.read());
+      if (_disposed || epoch != _epoch || _characteristic == null) return;
+      final command = service.characteristics
+          .where(
+            (c) =>
+                c.uuid == Guid(Esp32Packet.pumpCommandUuid) &&
+                c.properties.write,
+          )
+          .firstOrNull;
+      final status = service.characteristics
+          .where(
+            (c) =>
+                c.uuid == Guid(Esp32Packet.pumpStatusUuid) &&
+                c.properties.notify &&
+                c.properties.read,
+          )
+          .firstOrNull;
+      if (command != null && status != null) {
+        // A missing pump service must never block sensor monitoring.
+        try {
+          await status.setNotifyValue(true);
+          if (_disposed || epoch != _epoch || _characteristic == null) return;
+          _pumpCommand = command;
+          _pumpSubscription = status.onValueReceived.listen((bytes) {
+            if (epoch == _epoch && _pumpCommand != null) _receivePump(bytes);
+          }, onError: (Object _) => _setPumpState(null));
+          final initial = await status.read();
+          if (epoch == _epoch && _pumpCommand != null) _receivePump(initial);
+        } catch (_) {
+          if (epoch == _epoch) _setPumpState(null);
+        }
+      }
     } catch (e) {
       if (epoch == _epoch && !_disposed) {
         await _releaseBle();
@@ -203,6 +296,10 @@ class Esp32SmartPotRepository implements SmartPotRepository {
   }
 
   Future<void> _releaseBle() async {
+    final pumpSubscription = _pumpSubscription;
+    _pumpSubscription = null;
+    _pumpCommand = null;
+    _setPumpState(null);
     final notifications = _notifications;
     final connection = _connection;
     final device = _device;
@@ -210,6 +307,7 @@ class Esp32SmartPotRepository implements SmartPotRepository {
     _connection = null;
     _characteristic = null;
     _device = null;
+    await pumpSubscription?.cancel();
     await notifications?.cancel();
     await connection?.cancel();
     try {
@@ -267,5 +365,6 @@ class Esp32SmartPotRepository implements SmartPotRepository {
     unawaited(_releaseBle());
     _readings.close();
     _states.close();
+    _pump.close();
   }
 }

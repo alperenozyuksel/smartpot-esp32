@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartPot · Canlı ölçümler</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6ef;color:#143927;font:16px system-ui;margin:0}
+main{max-width:790px;margin:8vh auto;padding:24px}header{display:flex;align-items:center;gap:12px}
+svg{width:38px}h1{font-size:26px;letter-spacing:-1px}h2{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;margin-bottom:6px}
+p{color:#4c6858}section{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:30px 0}
+article,footer{background:white;border:1px solid #dee8dd;border-radius:20px;padding:clamp(13px,3vw,24px)}
+strong{display:block;margin-top:16px;font-size:clamp(22px,4vw,38px);font-weight:580}
+footer{display:flex;justify-content:space-between;gap:8px}b{color:#197345}small{color:#567662;margin-left:auto}
+</style>
+<main><header><svg viewBox="0 0 40 40" fill="#34874e"><path d="M20 36Q16 9 38 4Q38 25 23 26L23 36ZM16 26Q0 24 2 10Q17 11 16 26"/></svg>
+<h1>SmartPot</h1><small>ESP32 · Wi-Fi</small></header>
+<h2>Canlı ölçümler</h2><p id="status" role="status">Sensör verisi bekleniyor…</p>
+<section><article>Toprak nemi<strong id="soil">—</strong></article><article>Işık<strong id="lux">—</strong></article>
+<article>Sıcaklık<strong id="temperature">—</strong></article><article>Hava nemi<strong id="humidity">—</strong></article></section>
+<footer>Son ölçümde pompa çıkışı<b id="pump">—</b></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+async function update(){
+ let d;
+ try{const r=await fetch('/v1/latest',{signal:AbortSignal.timeout(3500)});if(!r.ok)throw Error();d=await r.json()}
+ catch{el('status').textContent='Sunucu bağlantısı kesildi';}
+ if(d===null)el('status').textContent='Sensör verisi bekleniyor…';
+ if(d){const t=new Date(d.receivedAt);el('status').textContent=(Date.now()-t>35000?'Veri güncel değil':'Bağlı')+' · Son ölçüm '+t.toLocaleTimeString('tr-TR')}
+ for(const [key,unit] of Object.entries({soil:'%',humidity:'%',temperature:' °C',lux:' lx'})){
+ const v=d?.[key];el(key).textContent=v==null?'—':(unit==='%'?'%':'')+v.toLocaleString('tr-TR')+(unit==='%'?'':unit)}
+ el('pump').textContent=d?(d.pump?'Açık':'Kapalı'):'—';
+}
+update();setInterval(update,4000);
+</script></html>

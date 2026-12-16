@@ -42,6 +42,11 @@ final connectionProvider = StreamProvider<PotConnection>((ref) {
       : Stream.value(const PotConnection(PotStatus.connected, live: true));
 });
 
+final pumpProvider = StreamProvider<bool?>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return repo is Esp32SmartPotRepository ? repo.watchPump() : Stream.value(null);
+});
+
 final supportsWateringProvider = Provider<bool>(
   (ref) => ref.watch(repositoryProvider) is! Esp32SmartPotRepository,
 );
