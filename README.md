@@ -14,6 +14,12 @@ Manual watering requires the 1.3.0 app and matching ESP32 firmware. The 1.2.0 re
 
 Android 7.0/API 24 and later are supported. The APK is a release-mode build signed with a development key for sideloading. Configure your own permanent release signing key before publishing to the Play Store.
 
+## iPhone installation
+
+The iOS build targets physical ARM64 devices on iOS 15 or later. Download the `ios-device-unsigned` artifact from a successful [Actions run](https://github.com/alperenozyuksel/smartpot-esp32/actions/workflows/smartpot.yml), extract it, and verify the IPA against `SHA256SUMS` before signing. Use your own Apple account and a compatible local signing tool to install the IPA. The unsigned IPA cannot be installed by tapping it in Files. Personal Team provisioning expires after seven days. Never put signing credentials in the repository.
+
+Allow Bluetooth access on first connection. Manual watering needs the corresponding SmartPot firmware. The standalone light sensor sketch cannot advertise the SmartPot BLE service.
+
 ## Hardware and firmware
 
 Board: **NodeMCU-32S / ESP32**. No external Bluetooth module is required.

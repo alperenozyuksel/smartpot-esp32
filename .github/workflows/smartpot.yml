@@ -56,7 +56,7 @@ jobs:
         run: |
           app=build/ios/iphoneos/Runner.app
           plutil -lint "$app/Info.plist"
-          lipo -verify_arch arm64 "$app/Runner"
+          lipo "$app/Runner" -verify_arch arm64
           test -s "$app/tr.lproj/InfoPlist.strings"
           test -s "$app/en.lproj/InfoPlist.strings"
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
