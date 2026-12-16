@@ -5,6 +5,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      retry_delivery:
+        description: 'Retry delivery for the existing tag matching pubspec (main only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -106,6 +111,10 @@ jobs:
           node-version: '24'
       - run: node --test iot/server.test.mjs iot/remote.test.mjs iot/cloud/worker.test.mjs
       - run: python3 -m py_compile iot/pc.py iot/remote.py iot/cloud/setup.py
+      - name: Isolate public image pulls from runner credentials
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker" >> "$GITHUB_ENV"
       - run: docker build -t smartpot:local iot
       - uses: helm/kind-action@v1
         with:
@@ -121,7 +130,9 @@ jobs:
 
   deliver:
     needs: [android, ios, esp32, telemetry]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_delivery)
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -129,10 +140,22 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Match the tag to pubspec
+      - name: Verify the release tag and source tree
         run: |
           version=$(awk '/^version:/ {print $2}' pubspec.yaml | cut -d+ -f1)
-          test "$GITHUB_REF_NAME" = "v$version"
+          tag="v$version"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+            git diff --exit-code "refs/tags/$tag" HEAD -- . ':(exclude).github/workflows/smartpot.yml'
+          else
+            test "$GITHUB_REF_NAME" = "$tag"
+          fi
+          echo "DELIVERY_TAG=$tag" >> "$GITHUB_ENV"
+      - name: Use a clean Docker configuration for GHCR
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -140,6 +163,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Deliver versioned image
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$DELIVERY_TAG"
           docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$image" iot
           docker push "$image"
