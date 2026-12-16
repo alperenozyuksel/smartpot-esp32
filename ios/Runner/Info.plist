@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>SmartPot ESP32 sensör ölçümlerini Bluetooth ile almak için kullanılır.</string>
+	<string>SmartPot uses Bluetooth to read sensors and control the ESP32 water pump.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Akıllı Saksı</string>
+	<string>SmartPot</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

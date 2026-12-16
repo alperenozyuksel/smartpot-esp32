@@ -1,0 +1,1 @@
+"NSBluetoothAlwaysUsageDescription" = "SmartPot uses Bluetooth to read sensors and control the ESP32 water pump.";

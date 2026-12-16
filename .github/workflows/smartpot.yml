@@ -38,6 +38,40 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - name: Build for a physical iPhone
+        run: flutter build ios --release --no-codesign --no-pub
+      - name: Validate arm64 and package for local signing
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          plutil -lint "$app/Info.plist"
+          lipo -verify_arch arm64 "$app/Runner"
+          test -s "$app/tr.lproj/InfoPlist.strings"
+          test -s "$app/en.lproj/InfoPlist.strings"
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+          mkdir Payload
+          ditto "$app" Payload/Runner.app
+          zip -qry "SmartPot-$version-unsigned.ipa" Payload
+          shasum -a 256 SmartPot-*.ipa > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-device-unsigned
+          path: |
+            SmartPot-*.ipa
+            SHA256SUMS
+          if-no-files-found: error
+
   esp32:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -84,7 +118,7 @@ jobs:
           kubectl exec deployment/smartpot -- node -e "fetch('http://localhost:8080/healthz').then(r=>process.exit(r.ok?0:1))"
 
   deliver:
-    needs: [android, esp32, telemetry]
+    needs: [android, ios, esp32, telemetry]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 12
