@@ -8,6 +8,7 @@ class Esp32Packet {
   static const readingUuid = '7c6a1001-8e1f-4b4d-9c2a-6d8e9f001001';
   static const pumpCommandUuid = '7c6a1002-8e1f-4b4d-9c2a-6d8e9f001001';
   static const pumpStatusUuid = '7c6a1003-8e1f-4b4d-9c2a-6d8e9f001001';
+  static const pairUuid = '7c6a1005-8e1f-4b4d-9c2a-6d8e9f001001';
   static const wifiUuid = '7c6a1004-8e1f-4b4d-9c2a-6d8e9f001001';
 
   Esp32Packet._(

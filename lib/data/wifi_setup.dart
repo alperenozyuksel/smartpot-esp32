@@ -2,13 +2,27 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 
-enum WifiResult { saved, rejected, failed, unavailable, error, invalid }
+enum WifiResult {
+  saved,
+  rejected,
+  failed,
+  unavailable,
+  error,
+  invalid,
+  timeout,
+  cloud,
+  storage,
+}
 
 class WifiSetup {
   static bool valid(String owner, String ssid, String password) {
-    final n = utf8.encode(ssid).length, p = utf8.encode(password).length;
     return RegExp(r'^SPW1\.[0-9a-f]{64}$').hasMatch(owner.trim()) &&
-        n > 0 &&
+        validNetwork(ssid, password);
+  }
+
+  static bool validNetwork(String ssid, String password) {
+    final n = utf8.encode(ssid).length, p = utf8.encode(password).length;
+    return n > 0 &&
         n <= 32 &&
         p >= 8 &&
         p <= 63 &&

@@ -122,7 +122,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiSetup.
   ///
   /// In en, this message translates to:
-  /// **'Wi-Fi setup'**
+  /// **'Wi-Fi and internet setup'**
   String get wifiSetup;
 
   /// No description provided for @wifiNeedBle.
@@ -134,14 +134,62 @@ abstract class AppLocalizations {
   /// No description provided for @wifiHelp.
   ///
   /// In en, this message translates to:
-  /// **'Send the 2.4 GHz network details to the nearby pot. The password stays between this phone and the ESP32.'**
+  /// **'Enter the 2.4 GHz network. The password goes to the pot over Bluetooth. This phone will then connect over the internet.'**
   String get wifiHelp;
 
-  /// No description provided for @wifiOwner.
+  /// No description provided for @pairStart.
   ///
   /// In en, this message translates to:
-  /// **'Owner code (SPW1)'**
-  String get wifiOwner;
+  /// **'Checking the Bluetooth connection…'**
+  String get pairStart;
+
+  /// No description provided for @pairConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump locked. Now hold BOOT on the pot for 2 seconds and release.'**
+  String get pairConfirm;
+
+  /// No description provided for @pairTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation expired. Restart setup before pressing BOOT.'**
+  String get pairTimeout;
+
+  /// No description provided for @pairCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the Cloudflare connection…'**
+  String get pairCloud;
+
+  /// No description provided for @pairCloudError.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi saved. Could not verify remote access. Check the internet on the phone and the pot and retry.'**
+  String get pairCloudError;
+
+  /// No description provided for @pairSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the pot on this phone…'**
+  String get pairSaving;
+
+  /// No description provided for @pairStoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access secure storage on this phone.'**
+  String get pairStoreError;
+
+  /// No description provided for @pairForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget pot on this phone'**
+  String get pairForget;
+
+  /// No description provided for @pairForgetInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need Bluetooth setup to reconnect on this phone. The pot keeps its Wi-Fi settings.'**
+  String get pairForgetInfo;
 
   /// No description provided for @wifiSsid.
   ///
@@ -158,7 +206,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiJoin.
   ///
   /// In en, this message translates to:
-  /// **'Connect to Wi-Fi'**
+  /// **'Start setup'**
   String get wifiJoin;
 
   /// No description provided for @wifiTrying.
@@ -170,13 +218,13 @@ abstract class AppLocalizations {
   /// No description provided for @wifiSaved.
   ///
   /// In en, this message translates to:
-  /// **'Wi-Fi connected and saved. Switch to Internet to check cloud readings.'**
+  /// **'Pot saved on this phone. You are now connected over the internet.'**
   String get wifiSaved;
 
   /// No description provided for @wifiRejected.
   ///
   /// In en, this message translates to:
-  /// **'Check the owner code and try again.'**
+  /// **'Setup was rejected. Reconnect over Bluetooth.'**
   String get wifiRejected;
 
   /// No description provided for @wifiFailed.
@@ -188,7 +236,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Connect via Bluetooth with firmware 1.5 and complete USB setup first.'**
+  /// **'Make sure the pump is off and the pot has the new setup firmware.'**
   String get wifiUnavailable;
 
   /// No description provided for @wifiError.
@@ -200,7 +248,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Use the SPW1 code, a network name of 1–32 bytes and a password of 8–63 bytes.'**
+  /// **'Use 1–32 bytes for the network name and 8–63 bytes for the password.'**
   String get wifiInvalid;
 
   /// No description provided for @inviteInvalid.

@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/esp32_smart_pot_repository.dart';
 import '../../data/wifi_setup.dart';
+import '../../data/phone_pairing.dart';
+import '../../data/phone_store.dart';
+import '../../data/remote_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/providers.dart';
 
@@ -13,7 +16,8 @@ class WifiSetupTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final repo = ref.watch(repositoryProvider);
-    if (repo is! Esp32SmartPotRepository ||
+    if (!PhoneStore.supported ||
+        repo is! Esp32SmartPotRepository ||
         (repo is PcRepository && !repo.remote)) {
       return const SizedBox.shrink();
     }
@@ -36,23 +40,21 @@ class WifiSetupTile extends ConsumerWidget {
   }
 }
 
-class _SetupDialog extends StatefulWidget {
+class _SetupDialog extends ConsumerStatefulWidget {
   const _SetupDialog(this.repo);
   final Esp32SmartPotRepository repo;
   @override
-  State<_SetupDialog> createState() => _SetupDialogState();
+  ConsumerState<_SetupDialog> createState() => _SetupDialogState();
 }
 
-class _SetupDialogState extends State<_SetupDialog> {
-  final owner = TextEditingController(),
-      network = TextEditingController(),
-      password = TextEditingController();
+class _SetupDialogState extends ConsumerState<_SetupDialog> {
+  SetupStep step = SetupStep.preparing;
+  final network = TextEditingController(), password = TextEditingController();
   bool busy = false;
   WifiResult? result;
 
   @override
   void dispose() {
-    owner.dispose();
     network.dispose();
     password.dispose();
     super.dispose();
@@ -61,7 +63,7 @@ class _SetupDialogState extends State<_SetupDialog> {
   Future<void> submit() async {
     if (busy) return;
     FocusScope.of(context).unfocus();
-    if (!WifiSetup.valid(owner.text, network.text, password.text)) {
+    if (!WifiSetup.validNetwork(network.text, password.text)) {
       setState(() => result = WifiResult.invalid);
       return;
     }
@@ -69,17 +71,36 @@ class _SetupDialogState extends State<_SetupDialog> {
       busy = true;
       result = null;
     });
-    final answer = await widget.repo.configureNetwork(
-      owner.text,
-      network.text,
-      password.text,
-    );
+    final answer = await widget.repo.pairPhone(network.text, password.text, (
+      value,
+    ) {
+      if (mounted) setState(() => step = value);
+    });
     if (!mounted) return;
     password.clear();
-    if (answer == WifiResult.saved) owner.clear();
+    var outcome = answer.result;
+    final access = answer.access;
+    if (access != null) {
+      if (!await verifyPhone(RemoteClient(access))) {
+        outcome = WifiResult.cloud;
+      } else if (mounted) {
+        setState(() => step = SetupStep.saving);
+        try {
+          await PhoneStore.save(access);
+          await widget.repo.disconnect();
+          if (!mounted) return;
+          ref.read(savedPhoneProvider.notifier).change(access);
+          ref.read(remoteModeProvider.notifier).change(access);
+        } catch (_) {
+          outcome = WifiResult.storage;
+        }
+      }
+    }
+    if (!mounted) return;
     setState(() {
       busy = false;
-      result = answer;
+      step = SetupStep.preparing;
+      result = outcome;
     });
   }
 
@@ -94,7 +115,19 @@ class _SetupDialogState extends State<_SetupDialog> {
       WifiResult.unavailable => l.wifiUnavailable,
       WifiResult.invalid => l.wifiInvalid,
       WifiResult.error => l.wifiError,
-      null => busy ? l.wifiTrying : l.wifiHelp,
+      WifiResult.timeout => l.pairTimeout,
+      WifiResult.cloud => l.pairCloudError,
+      WifiResult.storage => l.pairStoreError,
+      null =>
+        !busy
+            ? l.wifiHelp
+            : switch (step) {
+                SetupStep.preparing => l.pairStart,
+                SetupStep.confirm => l.pairConfirm,
+                SetupStep.joining => l.wifiTrying,
+                SetupStep.cloud => l.pairCloud,
+                SetupStep.saving => l.pairSaving,
+              },
     };
     Widget field(TextEditingController c, String title, {bool hide = false}) =>
         Padding(
@@ -129,8 +162,7 @@ class _SetupDialogState extends State<_SetupDialog> {
                     : null,
               ),
             ),
-            if (!saved) ...[
-              field(owner, l.wifiOwner, hide: true),
+            if (!saved && !busy) ...[
               field(network, l.wifiSsid),
               field(password, l.wifiPassword, hide: true),
             ],
@@ -152,6 +184,52 @@ class _SetupDialogState extends State<_SetupDialog> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class ForgetPotTile extends ConsumerWidget {
+  const ForgetPotTile({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(savedPhoneProvider) == null) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    return ListTile(
+      leading: const Icon(Icons.link_off),
+      title: Text(l.pairForget),
+      onTap: () async {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(l.pairForget),
+            content: Text(l.pairForgetInfo),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(MaterialLocalizations.of(c).okButtonLabel),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return;
+        try {
+          await PhoneStore.forget();
+          if (!context.mounted) return;
+          ref.read(savedPhoneProvider.notifier).change(null);
+          if (ref.read(remoteModeProvider)?.phoneId != null) {
+            ref.read(remoteModeProvider.notifier).change(null);
+          }
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l.pairStoreError)));
+          }
+        }
+      },
     );
   }
 }

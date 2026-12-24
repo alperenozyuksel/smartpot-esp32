@@ -22,9 +22,21 @@ export 'settings.dart';
 // -----------------------------------------------------------------------------
 // Data
 
+final initialPhoneProvider = Provider<RemoteInvite?>((ref) => null);
+
+class SavedPhone extends Notifier<RemoteInvite?> {
+  @override
+  RemoteInvite? build() => ref.read(initialPhoneProvider);
+  void change(RemoteInvite? access) => state = access;
+}
+
+final savedPhoneProvider = NotifierProvider<SavedPhone, RemoteInvite?>(
+  SavedPhone.new,
+);
+
 class RemoteMode extends Notifier<RemoteInvite?> {
   @override
-  RemoteInvite? build() => null;
+  RemoteInvite? build() => ref.read(savedPhoneProvider);
   void change(RemoteInvite? invite) => state = invite;
 }
 
@@ -32,7 +44,7 @@ final remoteModeProvider = NotifierProvider<RemoteMode, RemoteInvite?>(
   RemoteMode.new,
 );
 
-/// Phone builds default to BLE. Invitations live only in the active app.
+/// A saved phone opens directly on the internet. Guest invitations stay in memory.
 final repositoryProvider = Provider<SmartPotRepository>((ref) {
   const local = kIsWeb && bool.fromEnvironment('SMARTPOT_PC');
   final invite = ref.watch(remoteModeProvider);

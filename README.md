@@ -4,9 +4,13 @@ A Flutter app that monitors temperature, air humidity, light and soil moisture f
 
 ## Connecting over the internet
 
-With **1.5.0**, the ESP32 can connect directly to a [Cloudflare Worker](iot/cloud/README.md) while your computer is off. After one-time USB setup, select **Bluetooth**, connect nearby, then open **Settings → Wi-Fi setup**. Enter your private SPW1 owner code and the 2.4 GHz network details. Wait for confirmation before leaving Bluetooth range.
+**Default deployment — Cloudflare only.** The ESP32 and phone connect to the same Worker. A Durable Object holds the latest reading and pending pump command. This mode works with the PC powered off and requires no local server, tunnel or port forwarding.
 
-For remote use, select **Internet** / **İnternet**, paste the SP3 invitation and tap **Connect** / **Bağlan**. Enable automatic time. Anyone with this invitation can view readings and **operate the pump**. Share it privately with trusted people only. Keep the SPW1 owner code to yourself. The app keeps the invitation in memory until you switch to Bluetooth or close the app process.
+**SmartPot 1.6** saves one pot on your phone. Start with a [commissioned ESP32 and the matching firmware and Worker](iot/cloud/README.md). Choose **Bluetooth → Connect → Wi-Fi and internet setup**. Enter your 2.4 GHz network name and password. Only when the app confirms the pump is locked, hold BOOT for two seconds and release it. Outside setup, BOOT operates the pump.
+
+After the first accepted upload, the app verifies a signed, fresh reading and saves phone access in secure storage. The app switches to Internet and reconnects on future launches. Choose Bluetooth again to change networks. **Settings → Forget pot on this phone** removes local access. No account or invite code is needed for this flow.
+
+**Guest access** is still available on an unpaired phone. Select Internet and enter a private SP3 invitation. Anyone with the invitation can view readings and operate the pump. Guest invitations last until you switch to Bluetooth or close the app process. Enable automatic time on the phone.
 
 Earlier SP1 and SP2 invitations still work with the [temporary tunnel](iot/README.md#remote-access). This mode requires the PC, Docker and local service to stay online.
 

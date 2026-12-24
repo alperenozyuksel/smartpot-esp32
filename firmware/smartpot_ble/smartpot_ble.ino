@@ -44,7 +44,8 @@ bool lightReady = false;
 std::atomic<bool> connected{false};
 class ServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer*, NimBLEConnInfo&) override { connected = true; }
-  void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override {
+  void onDisconnect(NimBLEServer*, NimBLEConnInfo& info, int) override {
+    phone::close(info.getConnHandle());
     connected = false;
     pumpCommand.store(PumpControl::Stop);
   }
@@ -81,7 +82,9 @@ void pumpTask(void*) {
     }
     ota::parked=false;
     if (cmd == PumpControl::Start && !connected.load()) cmd = PumpControl::None;
-    if (control.update(millis(), digitalRead(BUTTON_PIN) == LOW, cmd)) {
+    const bool pressed=digitalRead(BUTTON_PIN)==LOW;
+    if(phone::protect(millis(),pressed)) cmd=PumpControl::Stop;
+    if (control.update(millis(), pressed, cmd)) {
       digitalWrite(MOTOR_PIN, control.running ? HIGH : LOW);
       pumpOn.store(control.running);
       telemetry::pumpRevision.fetch_add(1);

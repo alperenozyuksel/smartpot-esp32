@@ -13,7 +13,7 @@ class SettingsScreen extends ConsumerWidget {
 
   static const appVersion = String.fromEnvironment(
     'FLUTTER_BUILD_NAME',
-    defaultValue: '1.5.0',
+    defaultValue: '1.6.0',
   );
 
   @override
@@ -136,7 +136,7 @@ class SettingsScreen extends ConsumerWidget {
           _Section(
             title: l10n.deviceSection,
             children: [
-              const WifiSetupTile(),
+              const ForgetPotTile(),
               ListTile(
                 leading: const Icon(Icons.yard_outlined),
                 title: Text(l10n.deviceName),

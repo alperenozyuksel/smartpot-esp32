@@ -44,3 +44,42 @@ test('cloud checks both credentials and delivers one command only to the same de
   pot.latest.at-=12000;
   assert.equal((await app()).fresh,false);
 });
+
+test('enrollment only on accepted device uploads, phone identity bound on requests and replies',async()=>{
+  const env={DEVICE_TOKEN:'a'.repeat(64),APP_KEY:'b'.repeat(64)};
+  const pot=new Pot({},env);
+  env.POTS={idFromName:n=>n,get:()=>pot};
+  const send=(path,opts)=>worker.fetch(new Request('https://example.test'+path,opts),env);
+  const id='1'.repeat(32);
+  const upload=(token,phone,version=1)=>send('/v1/readings',{method:'POST',
+    body:new Uint8Array([version,...Array(20).fill(0)]),
+    headers:{authorization:'Bearer '+token,'content-length':'21','x-smartpot-session':'ab-12',
+      'x-smartpot-revision':'0',...(phone?{'x-smartpot-enroll':phone}:{})}});
+  for(const r of [await upload(env.APP_KEY,id),await upload(env.DEVICE_TOKEN,id,2),
+      await upload(env.DEVICE_TOKEN,'bad'),await upload(env.DEVICE_TOKEN)]){
+    assert.equal(r.headers.get('x-smartpot-phone-key'),null);
+  }
+  const r=await upload(env.DEVICE_TOKEN,id);
+  assert.equal(r.status,204);
+  const key=r.headers.get('x-smartpot-phone-key');
+  assert.match(key,/^[a-f0-9]{64}$/);
+  assert.notEqual(key,env.DEVICE_TOKEN);
+  assert.notEqual(key,env.APP_KEY);
+  const mac=t=>createHmac('sha256',key).update(t).digest('hex');
+  const app=async(phone,path='/api/reading',session='')=>{
+    const nonce=randomBytes(16).toString('hex'),time=String(Date.now()),method=session?'POST':'GET';
+    const response=await send(path,{method,headers:{'x-pot-phone':phone,'x-pot-time':time,
+      'x-pot-nonce':nonce,'x-pot-session':session,
+      'x-pot-proof':mac([method+' '+path,time,nonce,session].join('\n'))}});
+    assert.equal(response.headers.get('x-smartpot-phone-key'),null);
+    const text=await response.text();
+    if(response.status===401) return 401;
+    assert.equal(response.headers.get('x-pot-reply'),mac([nonce,response.status,text].join('\n')));
+    return {status:response.status,...JSON.parse(text)};
+  };
+  assert.equal(await app('2'.repeat(32)),401);
+  assert.equal(await app('bad'),401);
+  const live=await app(id);
+  assert.equal(live.fresh,true);
+  assert.equal((await app(id,'/api/pump/stop',live.session)).status,202);
+});

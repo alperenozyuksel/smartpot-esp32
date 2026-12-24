@@ -12,7 +12,7 @@ static Cloud cloud{};
 static bool enabled=false;
 enum State : uint8_t { Idle, Trying, Saved, Rejected, Failed, Unconfigured, StorageError };
 static std::atomic<uint8_t> state{Unconfigured};
-struct Envelope { uint8_t nonce[12], data[112]; size_t size; };
+struct Envelope { uint8_t nonce[12], data[112]; size_t size; uint8_t key[32]; bool paired; };
 static QueueHandle_t jobs=nullptr;
 static Envelope incoming{};
 static size_t nextPart=0;
@@ -56,7 +56,7 @@ inline bool decrypt(const Envelope& message, Credentials& target) {
   psa_set_key_bits(&attr,256);
   psa_set_key_algorithm(&attr, PSA_ALG_GCM);
   mbedtls_svc_key_id_t key{};
-  if(psa_import_key(&attr,cloud.owner,32,&key)!=PSA_SUCCESS) return false;
+  if(psa_import_key(&attr,message.paired ? message.key : cloud.owner,32,&key)!=PSA_SUCCESS) return false;
   uint8_t plain[112]={};
   size_t len=0;
   const auto result=psa_aead_decrypt(key,PSA_ALG_GCM,message.nonce,sizeof(message.nonce),
@@ -74,6 +74,9 @@ inline bool decrypt(const Envelope& message, Credentials& target) {
   return ok;
 }
 
+}
+#include "PhonePairing.h"
+namespace portable {
 // Each encrypted read returns version, latest setup result and a one-use GCM nonce.
 // A write fits the default BLE MTU: 7-bit part number, final bit, up to 19 bytes.
 class SetupCallbacks : public NimBLECharacteristicCallbacks {
@@ -97,6 +100,7 @@ class SetupCallbacks : public NimBLECharacteristicCallbacks {
     nextPart++;
     if(part[0]&128){
       state=Trying;
+      if(!phone::accept(info.getConnHandle(),incoming)){state=Rejected;return;}
       if(xQueueSend(jobs,&incoming,0)!=pdTRUE) state=Rejected;
       incoming={};
       nextPart=0;
@@ -110,5 +114,9 @@ inline void install(NimBLEService* service){
     NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC |
     NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC,20);
   if(c) c->setCallbacks(&callbacks);
+  auto* p=service->createCharacteristic("7c6a1005-8e1f-4b4d-9c2a-6d8e9f001001",
+    NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC |
+    NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC,20);
+  if(p) p->setCallbacks(&phone::callbacks);
 }
 }

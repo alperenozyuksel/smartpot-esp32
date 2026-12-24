@@ -23,17 +23,46 @@ class AppLocalizationsTr extends AppLocalizations {
       'Saksı sahibinin gönderdiği kodu yapıştır. Bu kod sensörlere ve pompaya erişim verir. Yalnızca uygulama açıkken saklanır.';
 
   @override
-  String get wifiSetup => 'Wi-Fi kurulumu';
+  String get wifiSetup => 'Wi-Fi ve internet kurulumu';
 
   @override
   String get wifiNeedBle => 'Önce Bluetooth üzerinden ESP32’ye bağlan.';
 
   @override
   String get wifiHelp =>
-      '2,4 GHz ağ bilgilerini yakındaki saksıya gönder. Parola yalnızca telefon ile ESP32 arasında kalır.';
+      '2,4 GHz ağını gir. Parola Bluetooth üzerinden saksıya gönderilir. Kurulum bitince bu telefon internetten bağlanır.';
 
   @override
-  String get wifiOwner => 'Sahip kodu (SPW1)';
+  String get pairStart => 'Bluetooth bağlantısı doğrulanıyor…';
+
+  @override
+  String get pairConfirm =>
+      'Pompa kilitlendi. Şimdi saksıdaki BOOT tuşunu 2 saniye basılı tut ve bırak.';
+
+  @override
+  String get pairTimeout =>
+      'Onay süresi doldu. BOOT’a basmadan önce kurulumu yeniden başlat.';
+
+  @override
+  String get pairCloud => 'Cloudflare bağlantısı doğrulanıyor…';
+
+  @override
+  String get pairCloudError =>
+      'Wi-Fi kaydedildi. İnternet erişimi doğrulanamadı. Telefon ve saksının internetini kontrol edip tekrar dene.';
+
+  @override
+  String get pairSaving => 'Saksı bu telefona kaydediliyor…';
+
+  @override
+  String get pairStoreError =>
+      'Telefonun güvenli depolama alanına erişilemedi.';
+
+  @override
+  String get pairForget => 'Saksıyı bu telefondan kaldır';
+
+  @override
+  String get pairForgetInfo =>
+      'Bu telefondan tekrar erişmek için Bluetooth kurulumu gerekir. Saksının Wi-Fi ayarları korunur.';
 
   @override
   String get wifiSsid => 'Ağ adı (SSID)';
@@ -42,32 +71,32 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wifiPassword => 'Wi-Fi parolası';
 
   @override
-  String get wifiJoin => 'Wi-Fi’ye bağlan';
+  String get wifiJoin => 'Kurulumu başlat';
 
   @override
   String get wifiTrying => 'Wi-Fi deneniyor…';
 
   @override
   String get wifiSaved =>
-      'Wi-Fi bağlandı ve kaydedildi. Bulut ölçümleri için İnternet’e geç.';
+      'Saksı bu telefona kaydedildi. Artık internet üzerinden bağlısın.';
 
   @override
-  String get wifiRejected => 'Sahip kodunu kontrol edip yeniden dene.';
+  String get wifiRejected =>
+      'Kurulum isteği reddedildi. Bluetooth ile yeniden bağlan.';
 
   @override
   String get wifiFailed => 'Yeni ağa bağlanılamadı. Önceki ayarlar korundu.';
 
   @override
   String get wifiUnavailable =>
-      'Önce 1.5 kart yazılımını ve USB kurulumunu tamamlayıp Bluetooth ile bağlan.';
+      'Pompanın kapalı olduğundan ve saksının yeni kurulum yazılımını kullandığından emin ol.';
 
   @override
   String get wifiError =>
       'Saksıdan onay alınamadı. Bluetooth bağlantısını kontrol edip yeniden dene.';
 
   @override
-  String get wifiInvalid =>
-      'SPW1 kodunu, 1–32 baytlık ağ adını ve 8–63 baytlık parolayı gir.';
+  String get wifiInvalid => 'Ağ adı 1–32 bayt, parola 8–63 bayt olmalı.';
 
   @override
   String get inviteInvalid =>

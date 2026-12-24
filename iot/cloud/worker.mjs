@@ -6,7 +6,10 @@ const matches = (a,b) => a.length===b.length && timingSafeEqual(Buffer.from(a),B
 const empty = status => new Response(null,{status,headers:{'cache-control':'no-store'}});
 const sign = (key,text)=>createHmac('sha256',key).update(text).digest('hex');
 
-// Workers expose only authenticated device ingestion and the signed mobile protocol.
+// Per-phone signing keys. Only the authenticated device receives a key.
+const phoneKey=(token,id)=>sign(token,'smartpot/phone/v1\n'+id);
+const validId=id=>/^[a-f0-9]{32}$/.test(id);
+
 // Live samples, nonces and commands intentionally expire on object restart.
 export default {
   async fetch(req,env) {
@@ -17,12 +20,17 @@ export default {
     if(route==='POST /v1/readings') {
       const auth=req.headers.get('authorization')??'';
       if(!/^Bearer [a-f0-9]{64}$/.test(auth) || !matches(auth,'Bearer '+env.DEVICE_TOKEN)) return empty(401);
+      const enroll=req.headers.get('x-smartpot-enroll');
+      if(enroll!==null && !validId(enroll)) return empty(400);
       if(req.headers.get('content-length')!=='21') return empty(400);
     } else if(paths.includes(route)){
       const h=name=>req.headers.get('x-pot-'+name)??'';
+      const phone=req.headers.get('x-pot-phone');
+      if(phone!==null && !validId(phone)) return empty(401);
+      const key=phone ? phoneKey(env.DEVICE_TOKEN,phone) : env.APP_KEY;
       const proof=h('proof'),nonce=h('nonce'),at=h('time'),id=h('session');
       if(!/^[0-9a-f]{64}$/.test(proof)||!/^[0-9a-f]{32}$/.test(nonce)||!/^\d{13}$/.test(at)||
-         !matches(proof,sign(env.APP_KEY,[route,at,nonce,id].join('\n')))) return empty(401);
+         !matches(proof,sign(key,[route,at,nonce,id].join('\n')))) return empty(401);
     } else return empty(404);
     return env.POTS.get(env.POTS.idFromName('smartpot')).fetch(req);
   }
@@ -31,6 +39,7 @@ export default {
 export class Pot {
   constructor(ctx,env) {
     this.key=env.APP_KEY;
+    this.device=env.DEVICE_TOKEN;
     this.used=new Map();
     this.session=randomBytes(16).toString('hex');
     this.lastStart=0;
@@ -50,16 +59,20 @@ export class Pot {
       const cmd=this.pending;
       this.pending=null;
       const headers={'cache-control':'no-store'};
+      const enroll=req.headers.get('x-smartpot-enroll');
+      if(enroll) headers['X-SmartPot-Phone-Key']=phoneKey(this.device,enroll);
       if(cmd && cmd.session===session && now<cmd.expires &&
          (cmd.action==='stop'||(!pump&&revision===cmd.revision))) headers['X-SmartPot-Pump']=cmd.action;
       return new Response(null,{status:204,headers});
     }
     const now=Date.now(), nonce=req.headers.get('x-pot-nonce');
+    const phone=req.headers.get('x-pot-phone');
+    const key=phone ? phoneKey(this.device,phone) : this.key;
     const reply=(status,data={})=>{
       const body=JSON.stringify(data);
       return new Response(body,{status,headers:{
         'content-type':'application/json','cache-control':'no-store',
-        'X-Pot-Reply':sign(this.key,[nonce,status,body].join('\n')),
+        'X-Pot-Reply':sign(key,[nonce,status,body].join('\n')),
       }});
     };
     const write=req.method==='POST';

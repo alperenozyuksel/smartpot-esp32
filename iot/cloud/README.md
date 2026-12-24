@@ -22,12 +22,15 @@ python iot/cloud/setup.py ../pot-private --port COM5
 
 The USB step writes the host, device token and Wi-Fi setup key. The existing home Wi-Fi and soil calibration stay in place. A successful upload prints `IoT HTTPS 204` at 115200 baud.
 
-## Change networks
+## Pair a phone or change networks
 
-1. Connect over Bluetooth with the 1.5 app. Allow pairing when prompted.
-2. Open Settings → Wi-Fi setup. Paste the content of `WiFi-owner.txt` (SPW1), the SSID and password. Use a 2.4 GHz personal network with internet, DNS and network time. Captive portals and enterprise login are unsupported.
-3. The app encrypts the credentials with AES-256-GCM and a fresh device nonce. The ESP32 tries the new network for up to 18 seconds. It saves the new network only after Wi-Fi association succeeds. A failed attempt restores the previous settings. Wi-Fi success alone does not confirm internet access.
-4. Select Internet and enter the entire `SmartPot-invite.txt` (SP3). Check for fresh readings. Anyone with that invitation may start or stop the pump. Keep automatic time enabled.
+1. Deploy the updated Worker and install firmware with the encrypted pairing characteristic with UUID prefix 7c6a1005. On a previously commissioned OTA board, keep the existing NVS configuration. Version 13 does not support phone enrollment.
+2. In the 1.6 Android or iOS app, connect over Bluetooth and open **Wi-Fi and internet setup**. Allow Bluetooth pairing if prompted. Enter a 2.4 GHz personal network with internet access, DNS and network time. Captive portals and enterprise login are unsupported.
+3. Wait for the pump lock message before holding BOOT for two seconds. Release the button. The same encrypted BLE connection receives a temporary AES-256-GCM key. The ESP32 tries the new Wi-Fi network for up to 18 seconds and restores the previous settings on failure.
+4. After joining, the ESP32 sends a random phone ID with an authenticated reading. Cloudflare returns a phone-specific signing key over HTTPS. The firmware passes it to the approved BLE connection and clears the session on disconnect, cancellation or timeout. The phone checks a signed fresh reading before saving access in secure storage. A Wi-Fi connection alone does not grant remote access.
+5. The app opens Internet automatically, including after a restart. It remembers one pot per phone. To change networks select Bluetooth again. Forgetting a pot only deletes that phone’s stored copy. To invalidate all phone keys after losing a phone, rotate DEVICE_TOKEN in the Worker and provision the ESP32 again. SP3 invitations use the independent APP_KEY and remain session-only on guest phones.
+
+Keep the device and its physical button under your control. Legacy app 1.5 can still use the private SPW1 code for Wi-Fi changes. Never include credentials in a build or a release.
 
 ## Operation
 

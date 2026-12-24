@@ -4,9 +4,24 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
-/// Kept in memory. The invite itself is never placed in a URL or sent to a server.
+/// Guest invitations are session-only. Phone access is stored by PhoneStore.
 final class RemoteInvite {
-  RemoteInvite._(this.origin, this._key);
+  RemoteInvite._(this.origin, this._key, [this.phoneId]);
+  final String? phoneId;
+
+  static RemoteInvite? paired(String data) {
+    final match = RegExp(
+      r'^([a-z0-9-]{1,63}\.[a-z0-9-]{1,63}\.workers\.dev)\|([0-9a-f]{32})\|([0-9a-f]{64})$',
+    ).firstMatch(data);
+    if (match == null) return null;
+    return RemoteInvite._(Uri.https(match[1]!), match[3]!, match[2]!);
+  }
+
+  String get phoneRecord {
+    if (phoneId == null) throw StateError('Guest access cannot be saved');
+    return '${origin.host}|$phoneId|$_key';
+  }
+
   final Uri origin;
   final String _key;
 
@@ -58,6 +73,7 @@ class RemoteClient extends http.BaseClient {
     final session = request.method == 'GET' ? '' : _session;
     request.headers.remove('X-SmartPot-Control');
     request.headers.addAll({
+      if (invite.phoneId != null) 'X-Pot-Phone': invite.phoneId!,
       'X-Pot-Time': at,
       'X-Pot-Nonce': nonce,
       if (session.isNotEmpty) 'X-Pot-Session': session,

@@ -23,17 +23,45 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paste the code from the pot owner. It grants access to the sensors and pump. It stays in memory only while the app is open.';
 
   @override
-  String get wifiSetup => 'Wi-Fi setup';
+  String get wifiSetup => 'Wi-Fi and internet setup';
 
   @override
   String get wifiNeedBle => 'Connect to the ESP32 via Bluetooth first.';
 
   @override
   String get wifiHelp =>
-      'Send the 2.4 GHz network details to the nearby pot. The password stays between this phone and the ESP32.';
+      'Enter the 2.4 GHz network. The password goes to the pot over Bluetooth. This phone will then connect over the internet.';
 
   @override
-  String get wifiOwner => 'Owner code (SPW1)';
+  String get pairStart => 'Checking the Bluetooth connection…';
+
+  @override
+  String get pairConfirm =>
+      'Pump locked. Now hold BOOT on the pot for 2 seconds and release.';
+
+  @override
+  String get pairTimeout =>
+      'Confirmation expired. Restart setup before pressing BOOT.';
+
+  @override
+  String get pairCloud => 'Verifying the Cloudflare connection…';
+
+  @override
+  String get pairCloudError =>
+      'Wi-Fi saved. Could not verify remote access. Check the internet on the phone and the pot and retry.';
+
+  @override
+  String get pairSaving => 'Saving the pot on this phone…';
+
+  @override
+  String get pairStoreError => 'Could not access secure storage on this phone.';
+
+  @override
+  String get pairForget => 'Forget pot on this phone';
+
+  @override
+  String get pairForgetInfo =>
+      'You will need Bluetooth setup to reconnect on this phone. The pot keeps its Wi-Fi settings.';
 
   @override
   String get wifiSsid => 'Network name (SSID)';
@@ -42,17 +70,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wifiPassword => 'Wi-Fi password';
 
   @override
-  String get wifiJoin => 'Connect to Wi-Fi';
+  String get wifiJoin => 'Start setup';
 
   @override
   String get wifiTrying => 'Testing Wi-Fi…';
 
   @override
   String get wifiSaved =>
-      'Wi-Fi connected and saved. Switch to Internet to check cloud readings.';
+      'Pot saved on this phone. You are now connected over the internet.';
 
   @override
-  String get wifiRejected => 'Check the owner code and try again.';
+  String get wifiRejected => 'Setup was rejected. Reconnect over Bluetooth.';
 
   @override
   String get wifiFailed =>
@@ -60,7 +88,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wifiUnavailable =>
-      'Connect via Bluetooth with firmware 1.5 and complete USB setup first.';
+      'Make sure the pump is off and the pot has the new setup firmware.';
 
   @override
   String get wifiError =>
@@ -68,7 +96,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wifiInvalid =>
-      'Use the SPW1 code, a network name of 1–32 bytes and a password of 8–63 bytes.';
+      'Use 1–32 bytes for the network name and 8–63 bytes for the password.';
 
   @override
   String get inviteInvalid => 'Paste the full SP1, SP2 or SP3 code.';

@@ -6,6 +6,7 @@ import '../../../data/remote_client.dart';
 import '../../../providers/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/pot_text.dart';
+import '../../settings/wifi_setup_tile.dart';
 
 class ConnectionCard extends ConsumerWidget {
   const ConnectionCard({super.key});
@@ -16,6 +17,7 @@ class ConnectionCard extends ConsumerWidget {
     if (repo is! Esp32SmartPotRepository) return const SizedBox.shrink();
     final state = ref.watch(connectionProvider).asData?.value ?? repo.state;
     final theme = Theme.of(context);
+    final saved = ref.watch(savedPhoneProvider);
     final remote = repo is PcRepository && repo.remote;
     final canDisconnect = state.live || (remote && repo.polling && !state.busy);
     final remoteError = const {
@@ -74,10 +76,11 @@ class ConnectionCard extends ConsumerWidget {
                     ? null
                     : (value) async {
                         final invite = value.single
-                            ? await showDialog<RemoteInvite>(
-                                context: context,
-                                builder: (_) => const _InviteDialog(),
-                              )
+                            ? saved ??
+                                  await showDialog<RemoteInvite>(
+                                    context: context,
+                                    builder: (_) => const _InviteDialog(),
+                                  )
                             : null;
                         if (!context.mounted ||
                             (value.single && invite == null)) {
@@ -90,7 +93,7 @@ class ConnectionCard extends ConsumerWidget {
                       },
               ),
             ),
-            if (remote)
+            if (remote && saved == null)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
@@ -152,6 +155,7 @@ class ConnectionCard extends ConsumerWidget {
               ),
             ],
           ),
+          if (!remote && state.live) const WifiSetupTile(),
           if (remoteError)
             Align(
               alignment: Alignment.centerLeft,

@@ -56,7 +56,9 @@ inline void checkSetup(){
   portable::Envelope job{};
   if(!portable::jobs || xQueueReceive(portable::jobs,&job,0)!=pdTRUE) return;
   portable::Credentials trial{};
-  if(!portable::decrypt(job,trial)){portable::state=portable::Rejected;return;}
+  const bool valid=portable::decrypt(job,trial);
+  explicit_bzero(&job,sizeof(job));
+  if(!valid){portable::state=portable::Rejected;return;}
   joinNetwork(trial);
   uint32_t started=millis();
   while(millis()-started<18000 && (WiFi.status()!=WL_CONNECTED || WiFi.SSID()!=trial.ssid)) {
@@ -78,7 +80,7 @@ inline void checkSetup(){
 
 inline void worker(void*) {
   const String session = String(esp_random(), HEX) + "-" + String(esp_random(), HEX);
-  const char* keys[] = {"X-SmartPot-Pump"};
+  const char* keys[] = {"X-SmartPot-Pump","X-SmartPot-Phone-Key"};
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -118,7 +120,10 @@ inline void worker(void*) {
       http.setConnectTimeout(4000);
       http.setTimeout(4000);
       if (http.begin(client, config.endpoint)) {
-        http.collectHeaders(keys, 1);
+        http.collectHeaders(keys, 2);
+        char phoneId[33]={};
+        const auto pairing=phone::pending(phoneId);
+        if(pairing) http.addHeader("X-SmartPot-Enroll",phoneId);
         http.addHeader("X-SmartPot-Session", session);
         http.addHeader("X-SmartPot-Revision", String(sample.revision));
         http.addHeader("Authorization", String("Bearer ") + config.token);
@@ -129,6 +134,7 @@ inline void worker(void*) {
         int status = http.POST(sample.bytes, sizeof(sample.bytes));
         // Only accept one-shot commands in the authenticated HTTPS response.
         if (status == 204) {
+          if(pairing) phone::online(pairing,http.header(keys[1]));
           const String command = http.header(keys[0]);
           if (command == "stop") pumpCommand.store(PumpControl::Stop);
           if (command == "start" && millis() - sentAt < 2000 &&
