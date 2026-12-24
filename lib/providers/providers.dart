@@ -22,6 +22,15 @@ export 'settings.dart';
 // -----------------------------------------------------------------------------
 // Data
 
+final initialLabelProvider = Provider<bool>((ref) => false);
+final labelSavedProvider = NotifierProvider<LabelSaved, bool>(LabelSaved.new);
+
+class LabelSaved extends Notifier<bool> {
+  @override
+  bool build() => ref.read(initialLabelProvider);
+  void change(bool value) => state = value;
+}
+
 final initialPhoneProvider = Provider<RemoteInvite?>((ref) => null);
 
 class SavedPhone extends Notifier<RemoteInvite?> {
@@ -54,7 +63,7 @@ final repositoryProvider = Provider<SmartPotRepository>((ref) {
       ? PcRepository.remote(invite)
       : Esp32SmartPotRepository();
   ref.onDispose(repo.dispose);
-  if (local || invite != null) repo.connect();
+  if (repo is PcRepository) repo.connect();
   ref.listen<AppSettings>(
     settingsProvider,
     (_, s) => repo.configureAutoWatering(

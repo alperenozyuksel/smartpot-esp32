@@ -32,15 +32,10 @@ void main() {
           }
         },
         read: () async {
-          if (phase == 1) {
-            phase = 2;
-            return [1, 1, 0, 0];
-          }
-          final data = phase == 2
-              ? List.filled(32, 0x24)
-              : ascii.encode(record);
+          if (phase == 5) return [2, 2, 0, 0];
+          final data = ascii.encode(record);
           return [
-            1,
+            2,
             phase,
             page,
             data.length,
@@ -53,13 +48,18 @@ void main() {
           ...List.filled(12, 3),
         ],
         writeWifi: (p) async {
-          expect(phase, 2);
+          expect(phase, 5);
           packets.add(p);
           if (p.first >= 128) phase = 4;
         },
       );
-      final result = await pair.run('house', 'password', steps.add);
-      expect(steps, [SetupStep.confirm, SetupStep.joining, SetupStep.cloud]);
+      final result = await pair.run(
+        'SPW1.$key',
+        'house',
+        'password',
+        steps.add,
+      );
+      expect(steps, [SetupStep.joining, SetupStep.cloud]);
       expect(result.access?.phoneRecord, record);
       expect(result.result, WifiResult.saved);
       expect(phase, 0);
@@ -74,7 +74,12 @@ void main() {
       writeWifi: (_) async => fail('no Wi-Fi write'),
     );
     expect(
-      (await pair.run('house', 'password', (_) => fail('no prompt'))).result,
+      (await pair.run(
+        'SPW1.$key',
+        'house',
+        'password',
+        (_) => fail('no prompt'),
+      )).result,
       WifiResult.unavailable,
     );
     expect(

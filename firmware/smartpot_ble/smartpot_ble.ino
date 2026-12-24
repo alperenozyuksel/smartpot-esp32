@@ -42,17 +42,49 @@ bool vemlStarted = false;
 NimBLECharacteristic* readingCharacteristic = nullptr;
 bool lightReady = false;
 std::atomic<bool> connected{false};
+// Read and notify live data only for the QR-authenticated connection.
+class LiveValues : public NimBLECharacteristicCallbacks {
+  std::mutex mutex;
+  uint8_t frame[20]={};
+ public:
+  void publish(NimBLECharacteristic* c,const uint8_t* data,size_t size){
+    if(c==readingCharacteristic){
+      std::lock_guard<std::mutex> guard(mutex);
+      memcpy(frame,data,sizeof(frame));
+    }
+    if(!connected) return;
+    uint16_t h=PairGate::none;
+    if(portable::enabled){
+      std::lock_guard<std::mutex> guard(phone::lock);
+      h=phone::gate.authorized;
+      if(h==PairGate::none) return;
+    }
+    c->notify(data,size,h);
+  }
+  void onRead(NimBLECharacteristic* c,NimBLEConnInfo& info) override {
+    uint8_t state=pumpOn.load()?1:0;
+    if(!phone::authorized(info.getConnHandle())){
+      c->setValue(&state,0);
+    }else if(c==pumpStatus){
+      c->setValue(&state,1);
+    }else{
+      std::lock_guard<std::mutex> guard(mutex);
+      c->setValue(frame,sizeof(frame));
+    }
+  }
+};
+LiveValues liveValues;
 class ServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer*, NimBLEConnInfo&) override { connected = true; }
   void onDisconnect(NimBLEServer*, NimBLEConnInfo& info, int) override {
-    phone::close(info.getConnHandle());
+    phone::disconnect(info.getConnHandle());
     connected = false;
     pumpCommand.store(PumpControl::Stop);
   }
 };
 class PumpCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* c, NimBLEConnInfo& info) override {
-    if (!info.isEncrypted()) return;
+    if (!info.isEncrypted() || !phone::authorized(info.getConnHandle())) return;
     auto data = c->getValue();
     if (data.size()!=1) return;
     if (data[0] == 0) pumpCommand.store(PumpControl::Stop);
@@ -83,7 +115,7 @@ void pumpTask(void*) {
     ota::parked=false;
     if (cmd == PumpControl::Start && !connected.load()) cmd = PumpControl::None;
     const bool pressed=digitalRead(BUTTON_PIN)==LOW;
-    if(phone::protect(millis(),pressed)) cmd=PumpControl::Stop;
+    if(phone::protect(pressed)) cmd=PumpControl::Stop;
     if (control.update(millis(), pressed, cmd)) {
       digitalWrite(MOTOR_PIN, control.running ? HIGH : LOW);
       pumpOn.store(control.running);
@@ -100,8 +132,7 @@ void publishPump(bool force = false) {
   if (previous != on) Serial.printf("PUMP GPIO26=%d\n", int(on));
   previous = on;
   uint8_t state = on ? 1 : 0;
-  pumpStatus->setValue(&state, 1);
-  if (connected) pumpStatus->notify();
+  liveValues.publish(pumpStatus,&state,1);
 }
 
 void handleSerial() {
@@ -278,8 +309,7 @@ void sampleAndPublish() {
   put16(packet + 16, flags & 4 ? lroundf(soil * 100) : 0);
   put16(packet + 18, soilRaw);
   telemetry::send(packet, pumpOn.load());
-  readingCharacteristic->setValue(packet, sizeof(packet));
-  if (connected) readingCharacteristic->notify();
+  liveValues.publish(readingCharacteristic,packet,sizeof(packet));
   Serial.printf("#%u flags=%u T=%.2f C H=%.2f %% L=%.1f lx Soil=%.2f %% ADC=%d\n",
     sequenceNumber, flags, temperature, humidity, lux, soil, soilRaw);
 }
@@ -317,6 +347,7 @@ void setup() {
   server->advertiseOnDisconnect(true);
   NimBLEService* service = server->createService(SERVICE_UUID);
   portable::init(calibration);
+  phone::checkProtocol();
   portable::install(service);
   readingCharacteristic = service->createCharacteristic(READING_UUID,
     NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY, 20);
@@ -328,6 +359,8 @@ void setup() {
     Serial.println("BLE GATT creation failed");
     while (true) delay(1000);
   }
+  readingCharacteristic->setCallbacks(&liveValues);
+  pumpStatus->setCallbacks(&liveValues);
   command->setCallbacks(&pumpCallbacks);
   publishPump(true);
   delay(2000); // DHT22 initial settling, only at boot.
@@ -350,7 +383,7 @@ void setup() {
 }
 
 void loop() {
-  ota::health(sequenceNumber>=4,storageReady && portable::enabled);
+  ota::health(sequenceNumber>=4,storageReady && portable::enabled && phone::ready);
   publishPump();
   handleSerial();
   uint32_t now = millis();

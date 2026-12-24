@@ -1,1 +1,2 @@
 "NSBluetoothAlwaysUsageDescription" = "SmartPot, ESP32 sensörlerini okumak ve su pompasını kontrol etmek için Bluetooth kullanır.";
+"NSCameraUsageDescription" = "SmartPot, saksının üzerindeki eşleştirme QR kodunu okumak için kamerayı kullanır.";

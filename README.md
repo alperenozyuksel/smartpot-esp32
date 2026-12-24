@@ -6,9 +6,9 @@ A Flutter app that monitors temperature, air humidity, light and soil moisture f
 
 **Default deployment — Cloudflare only.** The ESP32 and phone connect to the same Worker. A Durable Object holds the latest reading and pending pump command. This mode works with the PC powered off and requires no local server, tunnel or port forwarding.
 
-**SmartPot 1.6** saves one pot on your phone. Start with a [commissioned ESP32 and the matching firmware and Worker](iot/cloud/README.md). Choose **Bluetooth → Connect → Wi-Fi and internet setup**. Enter your 2.4 GHz network name and password. Only when the app confirms the pump is locked, hold BOOT for two seconds and release it. Outside setup, BOOT operates the pump.
+**SmartPot 1.7** lists nearby SmartPot devices when you tap **Bluetooth** or **Connect**. Choose the pot by its identifier, allow Bluetooth pairing and scan its private QR label in the app. No button press is required. Keep the label out of public view. Anyone who can scan it near the pot can configure Wi-Fi and operate the pump.
 
-After the first accepted upload, the app verifies a signed, fresh reading and saves phone access in secure storage. The app switches to Internet and reconnects on future launches. Choose Bluetooth again to change networks. **Settings → Forget pot on this phone** removes local access. No account or invite code is needed for this flow.
+For remote access, start with a [commissioned ESP32 and compatible firmware](iot/cloud/README.md). Choose **Wi-Fi and internet setup** and enter your 2.4 GHz network name and password. After the first accepted upload, the app verifies a fresh signed reading and saves access to this pot on the phone. The app switches to Internet and reconnects on future launches. Choose Bluetooth again to change networks. **Settings → Forget pot on this phone** removes the local QR and internet credentials. BOOT remains a manual pump control.
 
 **Guest access** is still available on an unpaired phone. Select Internet and enter a private SP3 invitation. Anyone with the invitation can view readings and operate the pump. Guest invitations last until you switch to Bluetooth or close the app process. Enable automatic time on the phone.
 

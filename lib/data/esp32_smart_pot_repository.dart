@@ -12,6 +12,8 @@ import 'remote_client.dart';
 import 'smart_pot_repository.dart';
 import 'wifi_setup.dart';
 import 'phone_pairing.dart';
+import 'phone_store.dart';
+import 'pot_scanner.dart';
 
 part 'pc_repository.dart';
 
@@ -67,6 +69,8 @@ class Esp32SmartPotRepository implements SmartPotRepository {
   BluetoothCharacteristic? _pumpCommand;
   BluetoothCharacteristic? _wifi, _pair;
   bool _configuring = false;
+  String? _label;
+  NearbyPot? selectedPot;
   Duration get staleAfter => const Duration(seconds: 8);
 
   Future<SetupAnswer> pairPhone(
@@ -75,8 +79,10 @@ class Esp32SmartPotRepository implements SmartPotRepository {
     void Function(SetupStep) progress,
   ) async {
     final wifi = _wifi, pair = _pair;
+    final label = _label;
     final epoch = _epoch;
-    if (wifi == null ||
+    if (label == null ||
+        wifi == null ||
         pair == null ||
         !state.live ||
         _configuring ||
@@ -107,7 +113,7 @@ class Esp32SmartPotRepository implements SmartPotRepository {
         write: writer(pair),
         readWifi: reader(wifi),
         writeWifi: writer(wifi),
-      ).run(ssid, password, progress);
+      ).run(label, ssid, password, progress);
     } finally {
       _configuring = false;
     }
@@ -232,7 +238,10 @@ class Esp32SmartPotRepository implements SmartPotRepository {
     }
   }
 
-  Future<void> connect() async {
+  Future<void> connectPot(
+    NearbyPot pot,
+    Future<String?> Function(bool) requestLabel,
+  ) async {
     if (state.busy || _disposed) return;
     await disconnect();
     final epoch = _epoch;
@@ -248,32 +257,8 @@ class Esp32SmartPotRepository implements SmartPotRepository {
         humidity: double.nan,
       ),
     );
-    _status(const PotConnection(PotStatus.scanning, busy: true));
-    StreamSubscription<List<ScanResult>>? scan;
     try {
-      final found = Completer<BluetoothDevice?>();
-      Object? scanError;
-      scan = FlutterBluePlus.onScanResults.listen(
-        (results) {
-          for (final r in results) {
-            if (!found.isCompleted) found.complete(r.device);
-          }
-        },
-        onError: (Object e) {
-          scanError = e;
-          if (!found.isCompleted) found.complete(null);
-        },
-      );
-      // On web this opens the browser's device chooser from the button gesture.
-      await FlutterBluePlus.startScan(
-        withServices: [Guid(Esp32Packet.serviceUuid)],
-        webOptionalServices: [Guid(Esp32Packet.serviceUuid)],
-        timeout: const Duration(seconds: 12),
-      );
-      final device = await found.future.timeout(const Duration(seconds: 15));
-      if (device == null) throw StateError('Bluetooth scan failed: $scanError');
-      await FlutterBluePlus.stopScan();
-      if (_disposed || epoch != _epoch) return;
+      final device = pot.device;
       _device = device;
       _status(const PotConnection(PotStatus.connecting, busy: true));
       await device.connect(
@@ -310,9 +295,12 @@ class Esp32SmartPotRepository implements SmartPotRepository {
                 c.properties.write,
           )
           .firstOrNull;
+      selectedPot = pot;
       _connection = device.connectionState.listen((s) {
         if (s == BluetoothConnectionState.disconnected) {
           _watchdog?.cancel();
+          selectedPot = null;
+          _label = null;
           _characteristic = null;
           _wifi = null;
           _pair = null;
@@ -321,6 +309,46 @@ class Esp32SmartPotRepository implements SmartPotRepository {
           _status(const PotConnection(PotStatus.connectionLost));
         }
       });
+      final pair = _pair;
+      if (pair != null) {
+        void check() {
+          if (_disposed || epoch != _epoch || _pair != pair) {
+            throw StateError('Disconnected');
+          }
+        }
+
+        Future<List<int>> read() async {
+          check();
+          return pair.read(timeout: 20);
+        }
+
+        Future<void> write(List<int> p) async {
+          check();
+          await pair.write(p, timeout: 10);
+        }
+
+        final initial = await read();
+        if (initial.isNotEmpty && initial.first == 2) {
+          var label = await PhoneStore.readLabel(pot.id);
+          var rejected = false;
+          while (true) {
+            check();
+            label ??= await requestLabel(rejected);
+            check();
+            if (label == null) {
+              await disconnect();
+              return;
+            }
+            if (await PhonePairing.authenticate(label, read, write)) break;
+            rejected = true;
+            label = null;
+          }
+          check();
+          await PhoneStore.saveLabel(pot.id, label);
+          check();
+          _label = label;
+        }
+      }
       _notifications = characteristic.onValueReceived.listen(
         _accept,
         onError: (Object e) => _status(PotConnection(PotStatus.dataError)),
@@ -363,15 +391,12 @@ class Esp32SmartPotRepository implements SmartPotRepository {
         await _releaseBle();
         _status(PotConnection(PotStatus.connectionFailed));
       }
-    } finally {
-      await scan?.cancel();
-      try {
-        await FlutterBluePlus.stopScan();
-      } catch (_) {}
     }
   }
 
   Future<void> _releaseBle() async {
+    selectedPot = null;
+    _label = null;
     final pumpSubscription = _pumpSubscription;
     _pumpSubscription = null;
     _pumpCommand = null;

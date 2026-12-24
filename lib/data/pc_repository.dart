@@ -69,7 +69,6 @@ class PcRepository extends Esp32SmartPotRepository {
     }
   }
 
-  @override
   Future<void> connect() async {
     if (_disposed) return;
     if (remote && _poll == null) {

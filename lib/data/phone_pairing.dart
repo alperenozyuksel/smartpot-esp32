@@ -1,15 +1,60 @@
 import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 import 'remote_client.dart';
 import 'wifi_setup.dart';
 
-enum SetupStep { preparing, confirm, joining, cloud, saving }
+enum SetupStep { preparing, joining, cloud, saving }
 
 typedef SetupAnswer = ({WifiResult result, RemoteInvite? access});
 typedef ReadPart = Future<List<int>> Function();
 typedef WritePart = Future<void> Function(List<int>);
 
 class PhonePairing {
+  static bool isLabel(String value) =>
+      RegExp(r'^SPW1\.[a-f0-9]{64}$').hasMatch(value);
+
+  // Never transmit the label. Both peers prove possession using fresh nonces.
+  static Future<bool> authenticate(
+    String label,
+    ReadPart read,
+    WritePart write,
+  ) async {
+    if (!isLabel(label)) return false;
+    final random = Random.secure();
+    final client = List.generate(16, (_) => random.nextInt(256));
+    await write([3, ...client]);
+    final challenge = await read();
+    bool valid(List<int> p, int stage) =>
+        p.length == 20 && p[0] == 2 && p[1] == stage && p[2] == 0 && p[3] == 16;
+    if (!valid(challenge, 1)) return false;
+    final key = [
+      for (int i = 5; i < label.length; i += 2)
+        int.parse(label.substring(i, i + 2), radix: 16),
+    ];
+    List<int> proof(int role) => Hmac(sha256, key)
+        .convert([
+          ...ascii.encode('SPQ2'),
+          role,
+          ...client,
+          ...challenge.skip(4),
+        ])
+        .bytes
+        .take(16)
+        .toList();
+    await write([4, ...proof(1)]);
+    final response = await read();
+    if (!valid(response, 2)) return false;
+    final expected = proof(2);
+    var mismatch = 0;
+    for (var i = 0; i < 16; i++) {
+      mismatch |= expected[i] ^ response[4 + i];
+    }
+    return mismatch == 0;
+  }
+
   PhonePairing({
     required this.read,
     required this.write,
@@ -21,7 +66,7 @@ class PhonePairing {
 
   Future<List<int>> _status() async {
     final data = await read();
-    if (data.length < 4 || data.length > 20 || data[0] != 1) {
+    if (data.length < 4 || data.length > 20 || data[0] != 2) {
       throw const FormatException();
     }
     return data;
@@ -45,6 +90,7 @@ class PhonePairing {
   }
 
   Future<SetupAnswer> run(
+    String label,
     String ssid,
     String password,
     void Function(SetupStep) progress,
@@ -54,23 +100,18 @@ class PhonePairing {
       return fail(WifiResult.invalid);
     }
     try {
-      // Acknowledge the new GATT service before ever showing BOOT instructions.
-      await write([1]);
-      var status = await _status();
-      if (status[1] != 1) return fail(WifiResult.unavailable);
-      final clock = Stopwatch()..start();
-      progress(SetupStep.confirm);
-      while (status[1] == 1 && clock.elapsed.inSeconds < 35) {
-        await Future<void>.delayed(const Duration(milliseconds: 350));
-        status = await _status();
+      if (!isLabel(label)) return fail(WifiResult.unavailable);
+      await write([5]);
+      var status = await read();
+      if (status.length != 4 ||
+          status[0] != 2 ||
+          status[1] != 2 ||
+          status[3] != 0) {
+        return fail(WifiResult.unavailable);
       }
-      if (status[1] != 2 || status[3] != 32) return fail(WifiResult.timeout);
       progress(SetupStep.joining);
-      final temp = await _pages(2, 32);
-      final key = temp.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      temp.fillRange(0, temp.length, 0);
       final joined = await WifiSetup.send(
-        'SPW1.$key',
+        label,
         ssid,
         password,
         read: readWifi,
@@ -78,7 +119,7 @@ class PhonePairing {
       );
       if (joined != WifiResult.saved) return fail(joined);
       progress(SetupStep.cloud);
-      clock.reset();
+      final clock = Stopwatch()..start();
       do {
         status = await _status();
         if (status[1] == 4) {

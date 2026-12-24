@@ -36,12 +36,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairStart => 'Bluetooth bağlantısı doğrulanıyor…';
 
   @override
-  String get pairConfirm =>
-      'Pompa kilitlendi. Şimdi saksıdaki BOOT tuşunu 2 saniye basılı tut ve bırak.';
+  String get bleNearby => 'Yakındaki saksılar';
 
   @override
-  String get pairTimeout =>
-      'Onay süresi doldu. BOOT’a basmadan önce kurulumu yeniden başlat.';
+  String get bleEmpty =>
+      'Saksı bulunamadı. Saksıyı açıp yaklaştır ve başka bir telefona bağlı olmadığını kontrol et.';
+
+  @override
+  String get bleRetry => 'Yeniden tara';
+
+  @override
+  String get qrTitle => 'Saksıyı eşleştir';
+
+  @override
+  String get qrHelp =>
+      'Kutunun üzerindeki SmartPot QR kodunu kameraya göster. Bu telefon sonraki bağlantılarda saksıyı hatırlayacak.';
+
+  @override
+  String get qrWrong => 'Kod doğrulanamadı. Seçtiğin saksının etiketini tara.';
+
+  @override
+  String get qrCamera =>
+      'Kamera açılamadı. Telefon ayarlarından SmartPot için kamera iznini açıp tekrar dene.';
 
   @override
   String get pairCloud => 'Cloudflare bağlantısı doğrulanıyor…';

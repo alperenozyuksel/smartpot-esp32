@@ -24,13 +24,13 @@ The USB step writes the host, device token and Wi-Fi setup key. The existing hom
 
 ## Pair a phone or change networks
 
-1. Deploy the updated Worker and install firmware with the encrypted pairing characteristic with UUID prefix 7c6a1005. On a previously commissioned OTA board, keep the existing NVS configuration. Version 13 does not support phone enrollment.
-2. In the 1.6 Android or iOS app, connect over Bluetooth and open **Wi-Fi and internet setup**. Allow Bluetooth pairing if prompted. Enter a 2.4 GHz personal network with internet access, DNS and network time. Captive portals and enterprise login are unsupported.
-3. Wait for the pump lock message before holding BOOT for two seconds. Release the button. The same encrypted BLE connection receives a temporary AES-256-GCM key. The ESP32 tries the new Wi-Fi network for up to 18 seconds and restores the previous settings on failure.
+1. Use the standalone Worker and a commissioned board with QR v2 firmware. Firmware build 14 requires an update. Keep NVS intact when updating. Print the exact contents of the private WiFi-owner.txt file as an offline QR code, without the trailing newline. Keep this label on a concealed side of the enclosure. Do not send it to an online generator or include it in a release.
+2. In SmartPot 1.7, tap **Bluetooth** or **Connect** and choose a nearby SmartPot. Allow system Bluetooth pairing, grant camera access and scan the label in the app. The ESP32 and phone verify separate HMAC proofs over fresh nonces on the encrypted BLE link. The app stores the label in secure storage after verification and repeats authentication automatically on subsequent connections. BOOT does not participate in setup and still controls manual watering.
+3. Open **Wi-Fi and internet setup**. Enter a 2.4 GHz personal network with internet access, DNS and network time. Captive portals and enterprise login are unsupported. The ESP32 decrypts the credentials using AES-256-GCM and tries the new network for up to 18 seconds. It restores the previous settings on association failure.
 4. After joining, the ESP32 sends a random phone ID with an authenticated reading. Cloudflare returns a phone-specific signing key over HTTPS. The firmware passes it to the approved BLE connection and clears the session on disconnect, cancellation or timeout. The phone checks a signed fresh reading before saving access in secure storage. A Wi-Fi connection alone does not grant remote access.
 5. The app opens Internet automatically, including after a restart. It remembers one pot per phone. To change networks select Bluetooth again. Forgetting a pot only deletes that phone’s stored copy. To invalidate all phone keys after losing a phone, rotate DEVICE_TOKEN in the Worker and provision the ESP32 again. SP3 invitations use the independent APP_KEY and remain session-only on guest phones.
 
-Keep the device and its physical button under your control. Legacy app 1.5 can still use the private SPW1 code for Wi-Fi changes. Never include credentials in a build or a release.
+The label grants access to the pump. Keep it private. Forgetting a pot removes local credentials only. Replace the setup key through USB provisioning and reprint the label if it leaks. Earlier mobile builds cannot pair with QR v2 firmware over Bluetooth. Existing signed internet access remains available.
 
 ## Operation
 

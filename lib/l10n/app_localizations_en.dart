@@ -36,12 +36,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairStart => 'Checking the Bluetooth connection…';
 
   @override
-  String get pairConfirm =>
-      'Pump locked. Now hold BOOT on the pot for 2 seconds and release.';
+  String get bleNearby => 'Nearby pots';
 
   @override
-  String get pairTimeout =>
-      'Confirmation expired. Restart setup before pressing BOOT.';
+  String get bleEmpty =>
+      'No pots found. Check that the pot is powered on, nearby and disconnected from other phones.';
+
+  @override
+  String get bleRetry => 'Scan again';
+
+  @override
+  String get qrTitle => 'Pair your pot';
+
+  @override
+  String get qrHelp =>
+      'Scan the SmartPot QR code on the enclosure. This phone will remember your pot.';
+
+  @override
+  String get qrWrong =>
+      'Could not verify this code. Scan the label on the selected pot.';
+
+  @override
+  String get qrCamera =>
+      'Camera unavailable. Allow camera access for SmartPot in your phone settings, then try again.';
 
   @override
   String get pairCloud => 'Verifying the Cloudflare connection…';

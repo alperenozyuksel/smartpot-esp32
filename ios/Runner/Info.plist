@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the QR code on your SmartPot to pair it over Bluetooth.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>SmartPot uses Bluetooth to read sensors and control the ESP32 water pump.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

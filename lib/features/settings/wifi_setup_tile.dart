@@ -115,7 +115,6 @@ class _SetupDialogState extends ConsumerState<_SetupDialog> {
       WifiResult.unavailable => l.wifiUnavailable,
       WifiResult.invalid => l.wifiInvalid,
       WifiResult.error => l.wifiError,
-      WifiResult.timeout => l.pairTimeout,
       WifiResult.cloud => l.pairCloudError,
       WifiResult.storage => l.pairStoreError,
       null =>
@@ -123,7 +122,6 @@ class _SetupDialogState extends ConsumerState<_SetupDialog> {
             ? l.wifiHelp
             : switch (step) {
                 SetupStep.preparing => l.pairStart,
-                SetupStep.confirm => l.pairConfirm,
                 SetupStep.joining => l.wifiTrying,
                 SetupStep.cloud => l.pairCloud,
                 SetupStep.saving => l.pairSaving,
@@ -192,7 +190,9 @@ class ForgetPotTile extends ConsumerWidget {
   const ForgetPotTile({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(savedPhoneProvider) == null) return const SizedBox.shrink();
+    if (ref.watch(savedPhoneProvider) == null && !ref.watch(labelSavedProvider)) {
+      return const SizedBox.shrink();
+    }
     final l = AppLocalizations.of(context);
     return ListTile(
       leading: const Icon(Icons.link_off),
@@ -219,6 +219,12 @@ class ForgetPotTile extends ConsumerWidget {
         try {
           await PhoneStore.forget();
           if (!context.mounted) return;
+          final repo = ref.read(repositoryProvider);
+          if (repo is Esp32SmartPotRepository && repo is! PcRepository) {
+            await repo.disconnect();
+          }
+          if (!context.mounted) return;
+          ref.read(labelSavedProvider.notifier).change(false);
           ref.read(savedPhoneProvider.notifier).change(null);
           if (ref.read(remoteModeProvider)?.phoneId != null) {
             ref.read(remoteModeProvider.notifier).change(null);

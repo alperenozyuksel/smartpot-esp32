@@ -14,9 +14,11 @@ Future<void> main() async {
   await notifications.init();
 
   final savedPhone = await PhoneStore.load();
+  final hasLabel = await PhoneStore.hasLabel();
   runApp(
     ProviderScope(
       overrides: [
+        initialLabelProvider.overrideWithValue(hasLabel),
         initialPhoneProvider.overrideWithValue(savedPhone),
         sharedPreferencesProvider.overrideWithValue(prefs),
         notificationServiceProvider.overrideWithValue(notifications),

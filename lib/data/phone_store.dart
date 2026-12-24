@@ -33,7 +33,39 @@ class PhoneStore {
     }
   }
 
+  static const _labelKey = 'smartpot.label.v2';
+  static Future<String?> readLabel(String device) async {
+    if (!supported) return null;
+    try {
+      final value = await _storage.read(key: _labelKey);
+      final prefix = '$device|';
+      return value != null && value.startsWith(prefix)
+          ? value.substring(prefix.length)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> saveLabel(String device, String label) async {
+    if (!supported) return;
+    await _storage.write(key: _labelKey, value: '$device|$label');
+    if (await readLabel(device) != label) {
+      throw StateError('Could not store pairing');
+    }
+  }
+
+  static Future<bool> hasLabel() async {
+    if (!supported) return false;
+    try {
+      return await _storage.containsKey(key: _labelKey);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> forget() async {
+    await _storage.delete(key: _labelKey);
     await _storage.delete(key: _key);
     if (await _storage.read(key: _key) != null) {
       throw StateError('Access still saved');

@@ -9,7 +9,6 @@ enum WifiResult {
   unavailable,
   error,
   invalid,
-  timeout,
   cloud,
   storage,
 }

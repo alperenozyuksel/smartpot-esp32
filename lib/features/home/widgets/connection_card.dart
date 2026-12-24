@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/esp32_smart_pot_repository.dart';
 import '../../../data/remote_client.dart';
+import '../../../data/phone_store.dart';
 import '../../../providers/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/pot_text.dart';
 import '../../settings/wifi_setup_tile.dart';
+import 'bluetooth_picker.dart';
 
 class ConnectionCard extends ConsumerWidget {
   const ConnectionCard({super.key});
@@ -20,6 +22,33 @@ class ConnectionCard extends ConsumerWidget {
     final saved = ref.watch(savedPhoneProvider);
     final remote = repo is PcRepository && repo.remote;
     final canDisconnect = state.live || (remote && repo.polling && !state.busy);
+    Future<void> chooseBluetooth() async {
+      final selected = await pickPot(
+        context,
+        ref.read(potScannerProvider)(),
+        repo.selectedPot,
+      );
+      if (selected == null || !context.mounted) return;
+      if (repo.selectedPot?.id == selected.id && repo.state.live) return;
+      if (remote) {
+        await repo.disconnect();
+        if (!context.mounted) return;
+        ref.read(remoteModeProvider.notifier).change(null);
+      }
+      final local = ref.read(repositoryProvider);
+      if (local is! Esp32SmartPotRepository || local is PcRepository) return;
+      await local.connectPot(selected, (wrong) async {
+        if (!context.mounted) return null;
+        return scanLabel(context, wrong);
+      });
+      if (context.mounted &&
+          local.selectedPot != null &&
+          await PhoneStore.hasLabel() &&
+          context.mounted) {
+        ref.read(labelSavedProvider.notifier).change(true);
+      }
+    }
+
     final remoteError = const {
       PotStatus.remoteOffline,
       PotStatus.remoteTime,
@@ -72,20 +101,23 @@ class ConnectionCard extends ConsumerWidget {
                   ),
                 ],
                 selected: {remote},
+                emptySelectionAllowed: true,
                 onSelectionChanged: state.busy
                     ? null
                     : (value) async {
-                        final invite = value.single
-                            ? saved ??
-                                  await showDialog<RemoteInvite>(
-                                    context: context,
-                                    builder: (_) => const _InviteDialog(),
-                                  )
-                            : null;
-                        if (!context.mounted ||
-                            (value.single && invite == null)) {
+                        final internet = value.isEmpty ? remote : value.single;
+                        if (!internet) {
+                          await chooseBluetooth();
                           return;
                         }
+                        if (remote) return;
+                        final invite =
+                            saved ??
+                            await showDialog<RemoteInvite>(
+                              context: context,
+                              builder: (_) => const _InviteDialog(),
+                            );
+                        if (!context.mounted || invite == null) return;
                         await repo.disconnect();
                         if (context.mounted) {
                           ref.read(remoteModeProvider.notifier).change(invite);
@@ -139,7 +171,11 @@ class ConnectionCard extends ConsumerWidget {
                 ),
                 onPressed: state.busy
                     ? null
-                    : () => canDisconnect ? repo.disconnect() : repo.connect(),
+                    : canDisconnect
+                    ? repo.disconnect
+                    : repo is PcRepository
+                    ? repo.connect
+                    : chooseBluetooth,
                 icon: state.busy
                     ? const SizedBox.square(
                         dimension: 16,

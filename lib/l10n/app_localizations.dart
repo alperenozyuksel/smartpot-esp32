@@ -143,17 +143,47 @@ abstract class AppLocalizations {
   /// **'Checking the Bluetooth connection…'**
   String get pairStart;
 
-  /// No description provided for @pairConfirm.
+  /// No description provided for @bleNearby.
   ///
   /// In en, this message translates to:
-  /// **'Pump locked. Now hold BOOT on the pot for 2 seconds and release.'**
-  String get pairConfirm;
+  /// **'Nearby pots'**
+  String get bleNearby;
 
-  /// No description provided for @pairTimeout.
+  /// No description provided for @bleEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Confirmation expired. Restart setup before pressing BOOT.'**
-  String get pairTimeout;
+  /// **'No pots found. Check that the pot is powered on, nearby and disconnected from other phones.'**
+  String get bleEmpty;
+
+  /// No description provided for @bleRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get bleRetry;
+
+  /// No description provided for @qrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair your pot'**
+  String get qrTitle;
+
+  /// No description provided for @qrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the SmartPot QR code on the enclosure. This phone will remember your pot.'**
+  String get qrHelp;
+
+  /// No description provided for @qrWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify this code. Scan the label on the selected pot.'**
+  String get qrWrong;
+
+  /// No description provided for @qrCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable. Allow camera access for SmartPot in your phone settings, then try again.'**
+  String get qrCamera;
 
   /// No description provided for @pairCloud.
   ///
